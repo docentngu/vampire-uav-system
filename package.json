@@ -1,38 +1,55 @@
 {
-"name": "vampire-uav-system",
-"version": "1.0.0",
-"description": "Засоби Взводу БпЛА — система обліку",
-"main": "main.js",
-"scripts": {
-"start": "electron .",
-"build:win": "electron-builder --win"
-},
-"build": {
-"appId": "com.platoon.vampireuav",
-"productName": "Засоби Взводу БпЛА",
-"files": [
-"index.html",
-"main.js",
-"preload.js"
-],
-"win": {
-"target": [
-"nsis"
-]
-},
-"publish": [
-{
-"provider": "github",
-"owner": "docentngu",
-"repo": "vampire-uav-system"
-}
-]
-},
-"devDependencies": {
-"electron": "^33.0.0",
-"electron-builder": "^25.1.8"
-},
-"dependencies": {
-"electron-updater": "^6.3.9"
-}
+  "name": "vampire-uav-system",
+  "version": "1.0.0",
+  "description": "Єдина система обліку БпЛА (ВАМПІР & ВИРІЙ 15 PRO) — гібридний веб- та Electron-додаток",
+  "main": "main.js",
+  "author": "Віктор Олійник",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "serve:web": "npx serve . -l 5173",
+    "build:win": "electron-builder --win --publish never",
+    "release:win": "electron-builder --win --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "ua.bplabz.vampire-uav-system",
+    "productName": "Система обліку БпЛА",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "index.html",
+      "main.js",
+      "preload.js",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "docentngu",
+        "repo": "vampire-uav"
+      }
+    ]
+  }
 }
