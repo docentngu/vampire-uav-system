@@ -1026,6 +1026,170 @@
       $(id).addEventListener("input", renderWeapons);
       $(id).addEventListener("change", renderWeapons);
     });
+
+    // Додавання нового БпЛА / передача екіпажу
+    $("addForm").onsubmit = async (e) => {
+      e.preventDefault();
+      if (!can().editOps) return toast("Недостатньо прав RBAC для додавання борту", "err");
+
+      const boardId = ($("fBoardId").value || "").trim();
+      if (!boardId) return toast("Вкажіть ID борту", "err");
+
+      const starlinkId = ($("fStarlinkId").value || "").trim() || null;
+      const starlinkType = starlinkId ? ($("fStarlinkType").value || "Mini") : null;
+      const payload = {
+        boardId,
+        platform: $("fPlatform").value,
+        status: STATUS_ORDER.includes($("fStatus").value) ? $("fStatus").value : "ok",
+        crew: ($("fCrew").value || "").trim(),
+        starlinkId,
+        starlinkType,
+        notes: ($("fNotes").value || "").trim()
+      };
+
+      const btn = $("addSubmit");
+      btn.disabled = true;
+      try {
+        await addRecord("uavs", payload, "UAV_CREATE", boardId);
+        e.target.reset();
+        toast(`Борт ${boardId} додано до реєстру`, "ok");
+        switchTab("registry");
+      } catch (err) {
+        toast(firebaseErrorUk(err), "err");
+      } finally {
+        applyPerms();
+      }
+    };
+
+    // Додавання одиниці зброї
+    $("weaponForm").onsubmit = async (e) => {
+      e.preventDefault();
+      if (!can().editOps) return toast("Недостатньо прав RBAC для додавання зброї", "err");
+
+      const serial = ($("wSerial").value || "").trim();
+      const model = ($("wModel").value || "").trim();
+      if (!serial || !model) return toast("Вкажіть серійний номер і модель", "err");
+
+      const payload = {
+        serial,
+        model,
+        status: STATUS_ORDER.includes($("wStatus").value) ? $("wStatus").value : "ok",
+        holder: ($("wHolder").value || "").trim()
+      };
+
+      const btn = $("wSubmit");
+      btn.disabled = true;
+      try {
+        await addRecord("weapons", payload, "WEAPON_CREATE", serial);
+        e.target.reset();
+        toast(`Зброю ${serial} додано`, "ok");
+      } catch (err) {
+        toast(firebaseErrorUk(err), "err");
+      } finally {
+        applyPerms();
+      }
+    };
+
+    // Додавання особового складу
+    $("personForm").onsubmit = async (e) => {
+      e.preventDefault();
+      if (!can().editPersonnel) return toast("Недостатньо прав RBAC для додавання бійця", "err");
+
+      const name = ($("pName").value || "").trim();
+      if (!name) return toast("Вкажіть ПІБ або позивний", "err");
+
+      const payload = {
+        name,
+        rank: ($("pRank").value || "").trim(),
+        crew: ($("pCrew").value || "").trim(),
+        role: ROLE_META[$("pRole").value] ? $("pRole").value : "crew_member"
+      };
+
+      const btn = $("pSubmit");
+      btn.disabled = true;
+      try {
+        await addRecord("personnel", payload, "PERSONNEL_CREATE", name);
+        e.target.reset();
+        toast(`Бійця ${name} додано`, "ok");
+      } catch (err) {
+        toast(firebaseErrorUk(err), "err");
+      } finally {
+        applyPerms();
+      }
+    };
+
+    // Дії в таблиці реєстру БпЛА (статус, екіпаж, Starlink, видалення)
+    $("registryBody").onclick = async (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+
+      const cycleId = btn.dataset.uavCycle;
+      const crewId = btn.dataset.uavCrew;
+      const slId = btn.dataset.uavSl;
+      const delId = btn.dataset.uavDel;
+      const targetId = cycleId || crewId || slId || delId;
+      const row = state.rows.find((r) => r.id === targetId);
+      if (!row) return;
+
+      if (cycleId) {
+        if (!can().editOps) return toast("Недостатньо прав для зміни статусу", "err");
+        const cur = STATUS_ORDER.includes(row.status) ? row.status : "ok";
+        const next = STATUS_ORDER[(STATUS_ORDER.indexOf(cur) + 1) % STATUS_ORDER.length];
+        try {
+          await updateRecord("uavs", row.id, { status: next }, "UAV_STATUS_CHANGE", row.boardId, { from: cur, to: next });
+          toast(`${row.boardId}: ${STATUS_LABELS[next]}`, "ok");
+        } catch (err) {
+          toast(firebaseErrorUk(err), "err");
+        }
+      } else if (crewId) {
+        if (!can().editOps) return toast("Недостатньо прав для зміни екіпажу", "err");
+        openModal(
+          `Екіпаж · ${row.boardId}`,
+          `<div><label class="block text-xs text-slate-300 mb-1">Назва екіпажу</label><input id="mCrew" value="${esc(row.crew || "")}" class="tactical-input w-full px-3 py-2" /></div>`,
+          async () => {
+            const crew = ($("mCrew").value || "").trim();
+            await updateRecord("uavs", row.id, { crew }, "UAV_CREW_CHANGE", row.boardId, { crew });
+            toast(`Екіпаж для ${row.boardId} оновлено`, "ok");
+          }
+        );
+      } else if (slId) {
+        if (!can().editOps) return toast("Недостатньо прав для керування Starlink", "err");
+        openModal(
+          `Starlink · ${row.boardId}`,
+          `
+            <div class="space-y-3">
+              <div><label class="block text-xs text-slate-300 mb-1">ID терміналу (порожньо — зняти)</label><input id="mSlId" value="${esc(row.starlinkId || "")}" placeholder="KIT-..." class="tactical-input w-full px-3 py-2 font-mono" /></div>
+              <div>
+                <label class="block text-xs text-slate-300 mb-1">Модель</label>
+                <select id="mSlType" class="tactical-input w-full px-3 py-2">
+                  <option value="Mini" ${row.starlinkType === "Mini" ? "selected" : ""}>Mini</option>
+                  <option value="Gen 3" ${row.starlinkType === "Gen 3" ? "selected" : ""}>Gen 3</option>
+                  <option value="Standard" ${row.starlinkType === "Standard" ? "selected" : ""}>Standard</option>
+                  <option value="Flat High Perf" ${row.starlinkType === "Flat High Perf" ? "selected" : ""}>Flat High Perf</option>
+                </select>
+              </div>
+            </div>
+          `,
+          async () => {
+            const val = ($("mSlId").value || "").trim();
+            const patch = { starlinkId: val || null, starlinkType: val ? $("mSlType").value : null };
+            await updateRecord("uavs", row.id, patch, "UAV_STARLINK_CHANGE", row.boardId, patch);
+            toast(val ? `Starlink ${val} прив'язано до ${row.boardId}` : `Starlink знято з ${row.boardId}`, "ok");
+          }
+        );
+      } else if (delId) {
+        if (!can().deleteRec) return toast("Недостатньо прав для видалення", "err");
+        openModal(
+          "Видалення борту",
+          `<p class="text-slate-300">Видалити борт <span class="font-mono text-red-300">${esc(row.boardId)}</span>?</p>`,
+          async () => {
+            await deleteRecord("uavs", row.id, row.boardId);
+            toast(`Борт ${row.boardId} видалено`, "info");
+          }
+        );
+      }
+    };
+
     async function changeWeaponStatus(weapon, nextStatus) {
       if (!can().editOps) return toast("Недостатньо прав для зміни статусу зброї", "err");
       const prevStatus = STATUS_ORDER.includes(weapon.status) ? weapon.status : "ok";
