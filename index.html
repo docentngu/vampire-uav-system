@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Єдина система обліку БпЛА | ВАМПІР & ВИРІЙ 15 PRO</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg-canvas: #06090e;
+      --bg-surface: #0c111a;
+      --bg-surface-2: #111825;
+      --bg-input: #080c14;
+      --line: rgba(148, 163, 184, 0.14);
+      --line-strong: rgba(148, 163, 184, 0.28);
+      --ink: #f1f5f9;
+      --ink-2: #94a3b8;
+      --ink-3: #64748b;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --ok: #10b981;
+      --ok-soft: rgba(16, 185, 129, 0.14);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.14);
+      --r-xl: 16px;
+      --r-lg: 12px;
+      --r-md: 9px;
+      --r-sm: 7px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; overflow-x: hidden; }
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background-color: var(--bg-canvas);
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.035) 1px, transparent 1px),
+        radial-gradient(900px 420px at 50% -120px, rgba(59, 130, 246, 0.14), transparent 70%);
+      background-size: 32px 32px, 32px 32px, 100% 100%;
+      color: var(--ink);
+      padding: 18px;
+      min-height: 100dvh;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+
+    .auth-wrap { min-height: calc(100dvh - 36px); display: flex; align-items: center; justify-content: center; }
+    .auth-card {
+      width: 100%; max-width: 450px; background: var(--bg-surface);
+      border: 1px solid var(--line); border-radius: var(--r-xl); padding: 26px;
+    }
+    .auth-tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: var(--bg-input); padding: 4px; border-radius: var(--r-md);
+      border: 1px solid var(--line); margin: 18px 0;
+    }
+    .auth-tab { border: none; background: transparent; color: var(--ink-2); padding: 9px; border-radius: var(--r-sm); font-weight: 600; cursor: pointer; }
+    .auth-tab.active { background: var(--bg-surface-2); color: var(--ink); border: 1px solid var(--line-strong); }
+
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+      background: rgba(12, 17, 26, 0.92); border: 1px solid var(--line); border-radius: var(--r-xl);
+      padding: 14px 18px; margin-bottom: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: var(--r-md);
+      background: var(--accent-soft); border: 1px solid rgba(59, 130, 246, 0.35);
+      display: grid; place-items: center; color: #93c5fd; font-weight: 800;
+    }
+    .topbar-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px;
+      border-radius: 999px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--line); background: var(--bg-surface-2); color: var(--ink-2);
+    }
+    .pill.live { color: #34d399; border-color: rgba(16,185,129,0.35); background: var(--ok-soft); }
+    .pill.local { color: #fbbf24; border-color: rgba(245,158,11,0.35); background: var(--warn-soft); }
+
+    .nav-tabs {
+      display: flex; gap: 6px; flex-wrap: wrap;
+      background: rgba(12, 17, 26, 0.92); border: 1px solid var(--line);
+      border-radius: var(--r-lg); padding: 6px; margin-bottom: 16px; position: sticky; top: 8px; z-index: 20;
+    }
+    .tab-btn {
+      display: inline-flex; align-items: center; gap: 7px; padding: 8px 13px; border-radius: var(--r-sm);
+      border: 1px solid transparent; background: transparent; color: var(--ink-2); font-weight: 600; font-size: 13px; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--bg-surface-2); color: var(--ink); border-color: var(--line-strong); }
+    .tab-count { font-size: 11px; padding: 1px 6px; border-radius: 999px; background: rgba(255,255,255,0.08); color: var(--ink); }
+
+    .card { background: var(--bg-surface); border: 1px solid var(--line); border-radius: var(--r-xl); padding: 20px; margin-bottom: 16px; }
+    h2 { font-size: 16px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--ink-2); margin-bottom: 6px; }
+    input, select, textarea {
+      width: 100%; height: 40px; padding: 0 12px; border-radius: var(--r-sm);
+      border: 1px solid var(--line); background: var(--bg-input); color: var(--ink); font-size: 13.5px;
+    }
+    textarea { height: auto; min-height: 76px; padding: 10px 12px; }
+    .field { margin-bottom: 12px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      min-height: 40px; padding: 0 14px; border-radius: var(--r-sm);
+      border: 1px solid var(--line-strong); background: var(--bg-surface-2); color: var(--ink); font-weight: 600; font-size: 13px; cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, #3b82f6, #1d4ed8); border-color: transparent; color: #fff; }
+    .btn-danger { background: var(--danger-soft); border-color: rgba(239,68,68,0.35); color: #fca5a5; }
+    .btn-ok { background: var(--ok-soft); border-color: rgba(16,185,129,0.35); color: #34d399; }
+    .btn-sm { min-height: 30px; padding: 0 10px; font-size: 12px; }
+    .btn-block { width: 100%; }
+
+    .grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 1024px) { .grid-5, .grid-4 { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 680px) { .grid-5, .grid-4, .grid-3 { grid-template-columns: 1fr; } }
+
+    .kpi { background: var(--bg-surface-2); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 14px; }
+    .kpi-label { font-size: 12px; color: var(--ink-2); }
+    .kpi-val { font-size: 26px; font-weight: 800; margin-top: 4px; }
+
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .toolbar > * { flex: 1 1 180px; }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-lg); }
+    table { width: 100%; border-collapse: collapse; min-width: 820px; }
+    th, td { padding: 11px 12px; border-bottom: 1px solid var(--line); text-align: left; font-size: 13px; vertical-align: middle; }
+    th { background: var(--bg-surface-2); color: var(--ink-2); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; }
+
+    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; cursor: pointer; border: 1px solid transparent; }
+    .st-ok { background: var(--ok-soft); color: #34d399; border-color: rgba(16,185,129,0.28); }
+    .st-repair { background: var(--warn-soft); color: #fbbf24; border-color: rgba(245,158,11,0.28); }
+    .st-reserve { background: var(--accent-soft); color: #93c5fd; border-color: rgba(59,130,246,0.28); }
+    .st-lost { background: var(--danger-soft); color: #fca5a5; border-color: rgba(239,68,68,0.28); }
+    .sl-tag { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: var(--r-sm); font-size: 12px; background: rgba(59,130,246,0.12); border: 1px solid rgba(59,130,246,0.3); color: #bfdbfe; }
+
+    .alert { padding: 10px 12px; border-radius: var(--r-sm); font-size: 12.5px; margin-top: 10px; border: 1px solid rgba(239,68,68,0.35); background: var(--danger-soft); color: #fecaca; }
+    .alert-ok { border-color: rgba(16,185,129,0.35); background: var(--ok-soft); color: #a7f3d0; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal { width: 100%; max-width: 440px; background: var(--bg-surface); border: 1px solid var(--line-strong); border-radius: var(--r-xl); padding: 20px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  </style>
+</head>
+<body>
+
+  <!-- АВТОРИЗАЦІЯ / РЕЄСТРАЦІЯ -->
+  <div id="authScreen" class="auth-wrap">
+    <div class="auth-card">
+      <div class="brand">
+        <div class="brand-icon">UAV</div>
+        <div>
+          <div style="font-weight:800;font-size:16px;">Єдина система обліку БпЛА</div>
+          <div style="color:var(--ink-2);font-size:12px;">ВАМПІР & ВИРІЙ 15 PRO · Зброя · Особовий склад</div>
+        </div>
+      </div>
+
+      <div class="auth-tabs">
+        <button id="tabLogin" class="auth-tab active" type="button">Вхід</button>
+        <button id="tabRegister" class="auth-tab" type="button">Реєстрація</button>
+      </div>
+
+      <form id="authForm">
+        <div id="registerFields" class="hidden">
+          <div class="field">
+            <label for="regName">Позивний / ПІБ</label>
+            <input id="regName" type="text" placeholder="Наприклад: Доцент">
+          </div>
+          <div class="field">
+            <label for="regUnit">Підрозділ / Екіпаж</label>
+            <input id="regUnit" type="text" placeholder="Наприклад: Рота БпЛА #2">
+          </div>
+          <div class="field">
+            <label for="regRole">Запитувана базова роль</label>
+            <select id="regRole">
+              <option value="operator">Оператор</option>
+              <option value="crew_member">Учасник Екіпажу</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="authEmail">Email</label>
+          <input id="authEmail" type="email" required placeholder="officer@unit.ua">
+        </div>
+        <div class="field">
+          <label for="authPassword">Пароль</label>
+          <input id="authPassword" type="password" required minlength="6" placeholder="Мінімум 6 символів">
+        </div>
+        <button id="authSubmit" class="btn btn-primary btn-block" type="submit">Увійти</button>
+      </form>
+
+      <div class="field" style="margin-top:10px;">
+        <label for="demoRoleSelect">Швидкий локальний демо-вхід під роллю</label>
+        <div style="display:flex;gap:8px;">
+          <select id="demoRoleSelect">
+            <option value="tech_admin">Технічний Адміністратор</option>
+            <option value="battalion_commander">Командир батальйону</option>
+            <option value="deputy_commander">Заступник командира батальйону</option>
+            <option value="moderator">Модератор</option>
+            <option value="operator">Оператор</option>
+            <option value="crew_member">Учасник Екіпажу</option>
+          </select>
+          <button id="demoBtn" class="btn" type="button" style="white-space:nowrap;">Демо-вхід</button>
+        </div>
+      </div>
+
+      <div id="authMsg" class="alert hidden"></div>
+    </div>
+  </div>
+
+  <!-- ОСНОВНИЙ ЗАСТОСУНОК -->
+  <div id="mainApp" class="hidden">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">UAV</div>
+        <div>
+          <div style="font-weight:700;">Єдина система обліку БпЛА</div>
+          <div style="color:var(--ink-2);font-size:12px;">ВАМПІР & ВИРІЙ 15 PRO · Starlink · Зброя · Кадри</div>
+        </div>
+      </div>
+      <div class="topbar-controls">
+        <select id="platformFilter" style="width:auto;height:36px;">
+          <option value="ALL">Всі платформи</option>
+          <option value="VAMPIRE">ВАМПІР</option>
+          <option value="VYRIY_15_PRO">ВИРІЙ 15 PRO</option>
+        </select>
+        <span id="connPill" class="pill local">Локальний режим</span>
+        <span id="userPill" class="pill">—</span>
+        <button id="logoutBtn" class="btn btn-sm btn-danger" type="button">Вийти</button>
+      </div>
+    </header>
+
+    <nav class="nav-tabs">
+      <button class="tab-btn active" data-tab="overview">Огляд / KPI</button>
+      <button class="tab-btn" data-tab="registry">Реєстр БпЛА <span id="cntRegistry" class="tab-count">0</span></button>
+      <button class="tab-btn" data-tab="weapons">Облік Зброї <span id="cntWeapons" class="tab-count">0</span></button>
+      <button class="tab-btn" data-tab="personnel">Особовий склад <span id="cntPersonnel" class="tab-count">0</span></button>
+      <button class="tab-btn" data-tab="add">Додати / Передача</button>
+      <button class="tab-btn" data-tab="logs">Журнал змін <span id="cntLogs" class="tab-count">0</span></button>
+      <button class="tab-btn" data-tab="io">Імпорт / Експорт</button>
+    </nav>
+
+    <!-- ОГЛЯД -->
+    <section id="tab-overview" class="card">
+      <h2>Огляд та ключові показники</h2>
+      <div class="grid-5" id="kpiGrid"></div>
+    </section>
+
+    <!-- РЕЄСТР БпЛА -->
+    <section id="tab-registry" class="card hidden">
+      <h2>Реєстр БпЛА та Starlink</h2>
+      <div class="toolbar">
+        <input id="searchInput" type="search" placeholder="Пошук за ID борту, екіпажем, Starlink...">
+        <select id="statusFilter">
+          <option value="ALL">Всі статуси</option>
+          <option value="ok">У строю</option>
+          <option value="repair">В ремонті</option>
+          <option value="reserve">Резерв</option>
+          <option value="lost">Втрачено</option>
+        </select>
+        <select id="starlinkFilter">
+          <option value="ALL">Starlink: усі</option>
+          <option value="WITH">Лише зі Starlink</option>
+          <option value="WITHOUT">Без Starlink</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID борту</th><th>Платформа</th><th>Статус</th><th>Екіпаж</th><th>Starlink</th><th>Примітка</th><th>Дії</th>
+            </tr>
+          </thead>
+          <tbody id="registryBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ОБЛІК ЗБРОЇ -->
+    <section id="tab-weapons" class="card hidden">
+      <h2>Облік зброї</h2>
+      <form id="weaponForm" class="toolbar" style="margin-bottom:16px;">
+        <input id="wSerial" required placeholder="Серійний номер (напр. AK-74-9921)">
+        <input id="wModel" required placeholder="Модель (напр. АК-74, ПМ, РПГ-7)">
+        <select id="wStatus">
+          <option value="ok">У строю / Видано</option>
+          <option value="reserve">На складі</option>
+          <option value="repair">На ремонті</option>
+          <option value="lost">Втрачено</option>
+        </select>
+        <input id="wHolder" placeholder="Закріплено за (ПІБ / Екіпаж)">
+        <button id="wSubmit" class="btn btn-primary" type="submit" style="flex:0 0 auto;">Додати одиницю</button>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Серійний №</th><th>Модель</th><th>Статус</th><th>Закріплено за</th><th>Дії</th>
+            </tr>
+          </thead>
+          <tbody id="weaponsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ОСОБОВИЙ СКЛАД -->
+    <section id="tab-personnel" class="card hidden">
+      <h2>Особовий склад та ролі доступу</h2>
+      <form id="personForm" class="toolbar" style="margin-bottom:16px;">
+        <input id="pName" required placeholder="ПІБ / Позивний">
+        <input id="pRank" placeholder="Звання / Посада">
+        <input id="pCrew" placeholder="Екіпаж / Підрозділ">
+        <select id="pRole">
+          <option value="crew_member">Учасник Екіпажу</option>
+          <option value="operator">Оператор</option>
+          <option value="moderator">Модератор</option>
+          <option value="deputy_commander">Заступник командира батальйону</option>
+          <option value="battalion_commander">Командир батальйону</option>
+          <option value="tech_admin">Технічний Адміністратор</option>
+        </select>
+        <button id="pSubmit" class="btn btn-primary" type="submit" style="flex:0 0 auto;">Додати бійця</button>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ПІБ / Позивний</th><th>Посада / Звання</th><th>Екіпаж</th><th>Роль</th><th>Дії</th>
+            </tr>
+          </thead>
+          <tbody id="personnelBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ДОДАТИ БпЛА -->
+    <section id="tab-add" class="card hidden">
+      <h2>Додати борт / Передача</h2>
+      <form id="addForm">
+        <div class="grid-3">
+          <div class="field"><label for="fBoardId">ID борту *</label><input id="fBoardId" required placeholder="VMP-021"></div>
+          <div class="field">
+            <label for="fPlatform">Платформа *</label>
+            <select id="fPlatform"><option value="VAMPIRE">ВАМПІР</option><option value="VYRIY_15_PRO">ВИРІЙ 15 PRO</option></select>
+          </div>
+          <div class="field">
+            <label for="fStatus">Статус</label>
+            <select id="fStatus"><option value="ok">У строю</option><option value="reserve">Резерв</option><option value="repair">В ремонті</option><option value="lost">Втрачено</option></select>
+          </div>
+          <div class="field"><label for="fCrew">Екіпаж</label><input id="fCrew" placeholder="Екіпаж Альфа"></div>
+          <div class="field"><label for="fStarlinkId">ID Starlink</label><input id="fStarlinkId" placeholder="KIT-00491822"></div>
+          <div class="field">
+            <label for="fStarlinkType">Модель Starlink</label>
+            <select id="fStarlinkType">
+              <option value="">Не встановлено</option><option value="Mini">Mini</option>
+              <option value="Gen 3">Gen 3</option><option value="Standard">Standard</option><option value="Flat High Perf">Flat High Perf</option>
+            </select>
+          </div>
+        </div>
+        <div class="field"><label for="fNotes">Примітки</label><textarea id="fNotes"></textarea></div>
+        <button id="addSubmit" class="btn btn-primary" type="submit">Зберегти борт</button>
+        <div id="addMsg" class="alert alert-ok hidden"></div>
+      </form>
+    </section>
+
+    <!-- ЖУРНАЛ -->
+    <section id="tab-logs" class="card hidden">
+      <h2>Журнал змін</h2>
+      <div class="table-wrap">
+        <table><thead><tr><th>Дія</th><th>Об'єкт</th><th>Оператор</th><th>Деталі</th></tr></thead><tbody id="logsBody"></tbody></table>
+      </div>
+    </section>
+
+    <!-- ІМПОРТ / ЕКСПОРТ -->
+    <section id="tab-io" class="card hidden">
+      <h2>Імпорт та експорт</h2>
+      <div class="toolbar">
+        <button id="expXlsx" class="btn btn-ok" type="button">Експорт Excel (.xlsx)</button>
+        <button id="expJson" class="btn" type="button">Експорт JSON</button>
+        <input id="importFile" type="file" accept=".xlsx,.csv,.json">
+      </div>
+      <div id="ioMsg" class="alert alert-ok hidden"></div>
+    </section>
+  </div>
+
+  <!-- МОДАЛКА -->
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3 id="modalTitle" style="margin-bottom:12px;">Керування</h3>
+      <div id="modalBody"></div>
+      <div class="modal-actions">
+        <button id="modalCancel" class="btn btn-sm" type="button">Скасувати</button>
+        <button id="modalSave" class="btn btn-sm btn-primary" type="button">Зберегти</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB9Q7kKh0N9SzpIKMe7FxSJxs_CIPtAxlM",
+      authDomain: "vampire-uav-system.firebaseapp.com",
+      projectId: "vampire-uav-system",
+      storageBucket: "vampire-uav-system.firebasestorage.app",
+      messagingSenderId: "885490985836",
+      appId: "1:885490985836:web:e4de483586e5be56eb6149",
+      measurementId: "G-LERC1FV43P"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const ROLE_LABELS = {
+      battalion_commander: "Командир батальйону",
+      deputy_commander: "Заступник командира батальйону",
+      tech_admin: "Технічний Адміністратор",
+      operator: "Оператор",
+      moderator: "Модератор",
+      crew_member: "Учасник Екіпажу"
+    };
+
+    const PERMS = {
+      battalion_commander: { editOps: true, editPersonnel: true, deleteRec: true, manageRoles: false, viewLogs: true, io: true },
+      deputy_commander:    { editOps: true, editPersonnel: true, deleteRec: true, manageRoles: false, viewLogs: true, io: true },
+      tech_admin:          { editOps: true, editPersonnel: true, deleteRec: true, manageRoles: true,  viewLogs: true, io: true },
+      moderator:           { editOps: true, editPersonnel: true, deleteRec: false, manageRoles: false, viewLogs: true, io: true },
+      operator:            { editOps: true, editPersonnel: false, deleteRec: false, manageRoles: false, viewLogs: true, io: true },
+      crew_member:         { editOps: false, editPersonnel: false, deleteRec: false, manageRoles: false, viewLogs: false, io: false }
+    };
+
+    const STATUS_LABELS = { ok: "У строю", repair: "В ремонті", reserve: "Резерв", lost: "Втрачено" };
+    const STATUS_ORDER = ["ok", "repair", "reserve", "lost"];
+    const PLATFORM_LABELS = { VAMPIRE: "ВАМПІР", VYRIY_15_PRO: "ВИРІЙ 15 PRO" };
+
+    const state = {
+      mode: "firebase",
+      profile: { name: "Боєць", email: "", role: "crew_member" },
+      rows: [],
+      weapons: [],
+      personnel: [],
+      logs: [],
+      unsubs: [],
+      modalHandler: null
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const can = () => PERMS[state.profile.role] || PERMS.crew_member;
+
+    function showAlert(el, msg, ok = false) {
+      el.textContent = msg;
+      el.classList.toggle("alert-ok", ok);
+      el.classList.remove("hidden");
+    }
+
+    async function addRecord(colName, payload, action) {
+      if (state.mode === "local") {
+        const item = { id: `${colName}-${Date.now()}`, ...payload };
+        state[colName].unshift(item);
+        state.logs.unshift({ action, targetId: payload.boardId || payload.serial || payload.name || item.id, actorEmail: state.profile.name, details: JSON.stringify(payload) });
+        renderAll();
+        return;
+      }
+      await addDoc(collection(db, colName), { ...payload, updatedAt: serverTimestamp(), updatedBy: auth.currentUser?.uid || null });
+      await addDoc(collection(db, "logs"), { action, targetId: payload.boardId || payload.serial || payload.name || "", details: payload, actorUid: auth.currentUser.uid, actorEmail: auth.currentUser.email, createdAt: serverTimestamp() });
+    }
+
+    async function updateRecord(colName, id, patch, action) {
+      if (state.mode === "local") {
+        const idx = state[colName].findIndex((x) => x.id === id);
+        if (idx >= 0) state[colName][idx] = { ...state[colName][idx], ...patch };
+        state.logs.unshift({ action, targetId: id, actorEmail: state.profile.name, details: JSON.stringify(patch) });
+        renderAll();
+        return;
+      }
+      await updateDoc(doc(db, colName, id), { ...patch, updatedAt: serverTimestamp(), updatedBy: auth.currentUser?.uid || null });
+      await addDoc(collection(db, "logs"), { action, targetId: id, details: patch, actorUid: auth.currentUser.uid, actorEmail: auth.currentUser.email, createdAt: serverTimestamp() });
+    }
+
+    async function deleteRecord(colName, id, label) {
+      if (state.mode === "local") {
+        state[colName] = state[colName].filter((x) => x.id !== id);
+        state.logs.unshift({ action: `${colName.toUpperCase()}_DELETE`, targetId: label, actorEmail: state.profile.name, details: "{}" });
+        renderAll();
+        return;
+      }
+      await deleteDoc(doc(db, colName, id));
+      await addDoc(collection(db, "logs"), { action: `${colName.toUpperCase()}_DELETE`, targetId: label, details: {}, actorUid: auth.currentUser.uid, actorEmail: auth.currentUser.email, createdAt: serverTimestamp() });
+    }
+
+    function renderOverview() {
+      const p = $("platformFilter").value;
+      const uavs = p === "ALL" ? state.rows : state.rows.filter((r) => r.platform === p);
+      const withSl = uavs.filter((r) => Boolean(r.starlinkId)).length;
+      $("kpiGrid").innerHTML = `
+        <div class="kpi"><div class="kpi-label">Бортів БпЛА</div><div class="kpi-val">${uavs.length}</div></div>
+        <div class="kpi"><div class="kpi-label">Борти зі Starlink</div><div class="kpi-val" style="color:#60a5fa">${withSl}</div></div>
+        <div class="kpi"><div class="kpi-label">Одиниць зброї</div><div class="kpi-val" style="color:#fbbf24">${state.weapons.length}</div></div>
+        <div class="kpi"><div class="kpi-label">Особовий склад</div><div class="kpi-val" style="color:#34d399">${state.personnel.length}</div></div>
+        <div class="kpi"><div class="kpi-label">У строю (БпЛА)</div><div class="kpi-val">${uavs.filter((r) => r.status === "ok").length}</div></div>
+      `;
+    }
+
+    function renderRegistry() {
+      const p = $("platformFilter").value;
+      const st = $("statusFilter").value;
+      const sl = $("starlinkFilter").value;
+      const q = ($("searchInput").value || "").trim().toLowerCase();
+      const rows = state.rows.filter((r) => {
+        if (p !== "ALL" && r.platform !== p) return false;
+        if (st !== "ALL" && r.status !== st) return false;
+        if (sl === "WITH" && !r.starlinkId) return false;
+        if (sl === "WITHOUT" && r.starlinkId) return false;
+        if (q && ![r.boardId, r.crew, r.starlinkId, r.notes].filter(Boolean).join(" ").toLowerCase().includes(q)) return false;
+        return true;
+      });
+      $("cntRegistry").textContent = state.rows.length;
+      const perm = can();
+      $("registryBody").innerHTML = rows.map((r) => `
+        <tr>
+          <td class="mono" style="font-weight:700;">${r.boardId}</td>
+          <td>${PLATFORM_LABELS[r.platform] || r.platform}</td>
+          <td><button class="badge st-${r.status}" data-uav-cycle="${r.id}" ${perm.editOps ? "" : "disabled"}>${STATUS_LABELS[r.status] || r.status}</button></td>
+          <td>${r.crew || "—"} ${perm.editOps ? `<button class="btn btn-sm" data-uav-crew="${r.id}">Екіпаж</button>` : ""}</td>
+          <td>${r.starlinkId ? `<span class="sl-tag mono">${r.starlinkId}</span> ${r.starlinkType || ""}` : "Немає"} ${perm.editOps ? `<button class="btn btn-sm" data-uav-sl="${r.id}">Starlink</button>` : ""}</td>
+          <td>${r.notes || ""}</td>
+          <td>${perm.deleteRec ? `<button class="btn btn-sm btn-danger" data-uav-del="${r.id}">Видалити</button>` : "—"}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--ink-3);padding:18px;">Немає записів</td></tr>`;
+    }
+
+    function renderWeapons() {
+      $("cntWeapons").textContent = state.weapons.length;
+      const perm = can();
+      $("weaponsBody").innerHTML = state.weapons.map((w) => `
+        <tr>
+          <td class="mono" style="font-weight:700;">${w.serial}</td>
+          <td>${w.model}</td>
+          <td><span class="badge st-${w.status || "ok"}">${STATUS_LABELS[w.status] || w.status}</span></td>
+          <td>${w.holder || "—"}</td>
+          <td>${perm.deleteRec ? `<button class="btn btn-sm btn-danger" data-w-del="${w.id}">Видалити</button>` : "—"}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--ink-3);padding:18px;">Зброя не внесена</td></tr>`;
+    }
+
+    function renderPersonnel() {
+      $("cntPersonnel").textContent = state.personnel.length;
+      const perm = can();
+      $("personnelBody").innerHTML = state.personnel.map((person) => `
+        <tr>
+          <td style="font-weight:600;">${person.name}</td>
+          <td>${person.rank || "—"}</td>
+          <td>${person.crew || "—"}</td>
+          <td><span class="pill">${ROLE_LABELS[person.role] || person.role}</span></td>
+          <td>
+            ${perm.manageRoles ? `<button class="btn btn-sm" data-p-role="${person.id}">Роль</button>` : ""}
+            ${perm.deleteRec ? `<button class="btn btn-sm btn-danger" data-p-del="${person.id}">Видалити</button>` : ""}
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--ink-3);padding:18px;">Особовий склад не внесено</td></tr>`;
+    }
+
+    function renderLogs() {
+      $("cntLogs").textContent = state.logs.length;
+      const allowed = can().viewLogs;
+      $("logsBody").innerHTML = !allowed
+        ? `<tr><td colspan="4" style="text-align:center;color:var(--ink-3);padding:18px;">Недостатньо прав для перегляду журналу</td></tr>`
+        : state.logs.slice(0, 60).map((l) => `
+            <tr>
+              <td class="mono">${l.action}</td>
+              <td class="mono">${l.targetId || "—"}</td>
+              <td>${l.actorEmail || "—"}</td>
+              <td class="mono" style="color:var(--ink-2);font-size:12px;">${typeof l.details === "string" ? l.details : JSON.stringify(l.details || {})}</td>
+            </tr>
+          `).join("") || `<tr><td colspan="4" style="text-align:center;color:var(--ink-3);padding:18px;">Журнал порожній</td></tr>`;
+    }
+
+    function applyPermissionsToUI() {
+      const perm = can();
+      $("addSubmit").disabled = !perm.editOps;
+      $("wSubmit").disabled = !perm.editOps;
+      $("pSubmit").disabled = !perm.editPersonnel;
+      $("expXlsx").disabled = !perm.io;
+      $("expJson").disabled = !perm.io;
+      $("importFile").disabled = !perm.io;
+    }
+
+    function renderAll() {
+      applyPermissionsToUI();
+      renderOverview();
+      renderRegistry();
+      renderWeapons();
+      renderPersonnel();
+      renderLogs();
+    }
+
+    function openModal(title, html, onSave) {
+      $("modalTitle").textContent = title;
+      $("modalBody").innerHTML = html;
+      state.modalHandler = onSave;
+      $("modalBackdrop").classList.remove("hidden");
+    }
+    function closeModal() { $("modalBackdrop").classList.add("hidden"); state.modalHandler = null; }
+
+    // Auth
+    let isRegister = false;
+    $("tabLogin").onclick = () => { isRegister = false; $("tabLogin").classList.add("active"); $("tabRegister").classList.remove("active"); $("registerFields").classList.add("hidden"); $("authSubmit").textContent = "Увійти"; };
+    $("tabRegister").onclick = () => { isRegister = true; $("tabRegister").classList.add("active"); $("tabLogin").classList.remove("active"); $("registerFields").classList.remove("hidden"); $("authSubmit").textContent = "Зареєструватися"; };
+
+    $("authForm").onsubmit = async (e) => {
+      e.preventDefault();
+      $("authMsg").classList.add("hidden");
+      const email = $("authEmail").value.trim(), pass = $("authPassword").value;
+      try {
+        state.mode = "firebase";
+        if (isRegister) {
+          const name = $("regName").value.trim() || email.split("@")[0];
+          const unit = $("regUnit").value.trim();
+          const role = $("regRole").value;
+          const cred = await createUserWithEmailAndPassword(auth, email, pass);
+          await updateProfile(cred.user, { displayName: name });
+          await setDoc(doc(db, "users", cred.user.uid), { name, email, unit, role, createdAt: serverTimestamp() });
+        } else {
+          await signInWithEmailAndPassword(auth, email, pass);
+        }
+      } catch (err) {
+        showAlert($("authMsg"), `Помилка Firebase: ${err.code || err.message}`);
+      }
+    };
+
+    $("demoBtn").onclick = () => {
+      const role = $("demoRoleSelect").value;
+      state.mode = "local";
+      state.profile = { name: ROLE_LABELS[role], email: "demo@unit.ua", role };
+      state.rows = [
+        { id: "u1", boardId: "VMP-001", platform: "VAMPIRE", status: "ok", crew: "Екіпаж Схід", starlinkId: "KIT-990112", starlinkType: "Mini", notes: "" },
+        { id: "u2", boardId: "VYR-104", platform: "VYRIY_15_PRO", status: "reserve", crew: "Резерв", starlinkId: null, starlinkType: null, notes: "" }
+      ];
+      state.weapons = [{ id: "w1", serial: "AK74-55210", model: "АК-74", status: "ok", holder: "Екіпаж Схід" }];
+      state.personnel = [{ id: "p1", name: "Доцент", rank: "Майор", crew: "Штаб", role: "battalion_commander" }];
+      $("authScreen").classList.add("hidden");
+      $("mainApp").classList.remove("hidden");
+      $("connPill").textContent = "Локальний режим";
+      $("connPill").className = "pill local";
+      $("userPill").textContent = `${state.profile.name}`;
+      renderAll();
+    };
+
+    $("logoutBtn").onclick = async () => {
+      state.unsubs.forEach((fn) => fn());
+      state.unsubs = [];
+      if (state.mode === "firebase") await signOut(auth);
+      $("mainApp").classList.add("hidden");
+      $("authScreen").classList.remove("hidden");
+    };
+
+    // Tabs & Filters
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        ["overview", "registry", "weapons", "personnel", "add", "logs", "io"].forEach((t) => $("tab-" + t).classList.toggle("hidden", t !== btn.dataset.tab));
+      };
+    });
+    ["platformFilter", "statusFilter", "starlinkFilter", "searchInput"].forEach((id) => {
+      $(id).addEventListener("input", renderAll);
+      $(id).addEventListener("change", renderAll);
+    });
+
+    // Forms
+    $("addForm").onsubmit = async (e) => {
+      e.preventDefault();
+      await addRecord("rows", {
+        boardId: $("fBoardId").value.trim(), platform: $("fPlatform").value, status: $("fStatus").value,
+        crew: $("fCrew").value.trim(), starlinkId: $("fStarlinkId").value.trim() || null,
+        starlinkType: $("fStarlinkId").value.trim() ? ($("fStarlinkType").value || "Mini") : null,
+        notes: $("fNotes").value.trim()
+      }, "UAV_CREATE");
+      e.target.reset();
+      showAlert($("addMsg"), "Борт збережено.", true);
+    };
+
+    $("weaponForm").onsubmit = async (e) => {
+      e.preventDefault();
+      await addRecord("weapons", {
+        serial: $("wSerial").value.trim(), model: $("wModel").value.trim(),
+        status: $("wStatus").value, holder: $("wHolder").value.trim()
+      }, "WEAPON_CREATE");
+      e.target.reset();
+    };
+
+    $("personForm").onsubmit = async (e) => {
+      e.preventDefault();
+      await addRecord("personnel", {
+        name: $("pName").value.trim(), rank: $("pRank").value.trim(),
+        crew: $("pCrew").value.trim(), role: $("pRole").value
+      }, "PERSONNEL_CREATE");
+      e.target.reset();
+    };
+
+    // Table actions
+    $("registryBody").onclick = async (e) => {
+      const id = e.target.dataset.uavCycle || e.target.dataset.uavCrew || e.target.dataset.uavSl || e.target.dataset.uavDel;
+      const row = state.rows.find((r) => r.id === id);
+      if (!row) return;
+      if (e.target.dataset.uavCycle) {
+        const next = STATUS_ORDER[(STATUS_ORDER.indexOf(row.status) + 1) % STATUS_ORDER.length];
+        await updateRecord("rows", row.id, { status: next }, "UAV_STATUS");
+      } else if (e.target.dataset.uavCrew) {
+        openModal(`Екіпаж · ${row.boardId}`, `<div class="field"><label>Екіпаж</label><input id="mVal" value="${row.crew || ""}"></div>`, async () => updateRecord("rows", row.id, { crew: $("mVal").value.trim() }, "UAV_CREW"));
+      } else if (e.target.dataset.uavSl) {
+        openModal(`Starlink · ${row.boardId}`, `
+          <div class="field"><label>ID Starlink</label><input id="mSlId" value="${row.starlinkId || ""}"></div>
+          <div class="field"><label>Модель</label><select id="mSlType"><option value="Mini">Mini</option><option value="Gen 3">Gen 3</option><option value="Standard">Standard</option><option value="Flat High Perf">Flat High Perf</option></select></div>
+        `, async () => {
+          const val = $("mSlId").value.trim();
+          await updateRecord("rows", row.id, { starlinkId: val || null, starlinkType: val ? $("mSlType").value : null }, "UAV_STARLINK");
+        });
+      } else if (e.target.dataset.uavDel && confirm(`Видалити ${row.boardId}?`)) {
+        await deleteRecord("rows", row.id, row.boardId);
+      }
+    };
+
+    $("weaponsBody").onclick = async (e) => {
+      const id = e.target.dataset.wDel;
+      const w = state.weapons.find((x) => x.id === id);
+      if (w && confirm(`Видалити ${w.serial}?`)) await deleteRecord("weapons", w.id, w.serial);
+    };
+
+    $("personnelBody").onclick = async (e) => {
+      const roleId = e.target.dataset.pRole;
+      const delId = e.target.dataset.pDel;
+      if (roleId) {
+        const person = state.personnel.find((x) => x.id === roleId);
+        if (!person) return;
+        const opts = Object.entries(ROLE_LABELS).map(([k, v]) => `<option value="${k}" ${person.role === k ? "selected" : ""}>${v}</option>`).join("");
+        openModal(`Роль · ${person.name}`, `<div class="field"><label>Роль</label><select id="mRole">${opts}</select></div>`, async () => updateRecord("personnel", person.id, { role: $("mRole").value }, "ROLE_UPDATE"));
+      } else if (delId) {
+        const person = state.personnel.find((x) => x.id === delId);
+        if (person && confirm(`Видалити ${person.name}?`)) await deleteRecord("personnel", person.id, person.name);
+      }
+    };
+
+    $("modalCancel").onclick = closeModal;
+    $("modalSave").onclick = async () => { if (state.modalHandler) await state.modalHandler(); closeModal(); };
+
+    // Export / Import
+    $("expXlsx").onclick = () => {
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.rows), "UAV");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.weapons), "Weapons");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.personnel), "Personnel");
+      XLSX.writeFile(wb, "battalion-registry.xlsx");
+    };
+    $("expJson").onclick = () => {
+      const blob = new Blob([JSON.stringify({ rows: state.rows, weapons: state.weapons, personnel: state.personnel }, null, 2)], { type: "application/json" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "battalion-registry.json"; a.click();
+    };
+    $("importFile").onchange = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (file.name.endsWith(".json")) {
+        const data = JSON.parse(await file.text());
+        for (const r of data.rows || []) await addRecord("rows", r, "IMPORT_UAV");
+        for (const w of data.weapons || []) await addRecord("weapons", w, "IMPORT_WEAPON");
+        for (const p of data.personnel || []) await addRecord("personnel", p, "IMPORT_PERSONNEL");
+        showAlert($("ioMsg"), "JSON імпортовано.", true);
+      }
+    };
+
+    // Firebase Auth Listener
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) return;
+      state.mode = "firebase";
+      let role = "crew_member", name = user.displayName || user.email;
+      try {
+        const snap = await getDoc(doc(db, "users", user.uid));
+        if (snap.exists()) { role = snap.data().role || role; name = snap.data().name || name; }
+      } catch (_) {}
+      state.profile = { name, email: user.email, role };
+
+      $("authScreen").classList.add("hidden");
+      $("mainApp").classList.remove("hidden");
+      $("connPill").textContent = "Firebase Live";
+      $("connPill").className = "pill live";
+      $("userPill").textContent = `${name} · ${ROLE_LABELS[role] || role}`;
+
+      state.unsubs.forEach((fn) => fn());
+      state.unsubs = [
+        onSnapshot(collection(db, "uavs"), (s) => { state.rows = s.docs.map((d) => ({ id: d.id, ...d.data() })); renderAll(); }),
+        onSnapshot(collection(db, "weapons"), (s) => { state.weapons = s.docs.map((d) => ({ id: d.id, ...d.data() })); renderAll(); }),
+        onSnapshot(collection(db, "personnel"), (s) => { state.personnel = s.docs.map((d) => ({ id: d.id, ...d.data() })); renderAll(); }),
+        onSnapshot(query(collection(db, "logs"), orderBy("createdAt", "desc")), (s) => { state.logs = s.docs.map((d) => ({ id: d.id, ...d.data() })); renderLogs(); })
+      ];
+    });
+  </script>
+</body>
+</html>
