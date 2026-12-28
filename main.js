@@ -1,8 +1,14 @@
 const { app, BrowserWindow, Menu, shell, ipcMain } = require("electron");
 const path = require("path");
-const { autoUpdater } = require("electron-updater");
 
 let mainWindow = null;
+let autoUpdater = null;
+
+try {
+  ({ autoUpdater } = require("electron-updater"));
+} catch (_err) {
+  autoUpdater = null;
+}
 
 function sendUpdateStatus(payload) {
   if (mainWindow && !mainWindow.isDestroyed()) {
@@ -12,6 +18,14 @@ function sendUpdateStatus(payload) {
 
 function setupAutoUpdater() {
   if (!app.isPackaged) return;
+
+  if (!autoUpdater) {
+    sendUpdateStatus({
+      state: "error",
+      message: "Модуль electron-updater не знайдено. Перезберіть інсталятор."
+    });
+    return;
+  }
 
   autoUpdater.autoDownload = false;
   autoUpdater.autoInstallOnAppQuit = true;
@@ -119,6 +133,13 @@ function createMainWindow() {
               sendUpdateStatus({
                 state: "error",
                 message: "Автооновлення працює лише у зібраному .exe"
+              });
+              return;
+            }
+            if (!autoUpdater) {
+              sendUpdateStatus({
+                state: "error",
+                message: "Модуль electron-updater недоступний"
               });
               return;
             }
