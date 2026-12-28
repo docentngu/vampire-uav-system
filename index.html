@@ -1,541 +1,2182 @@
 <!DOCTYPE html>
-<html lang="uk" class="dark">
+<html lang="uk">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Засоби Взводу БпЛА — Система обліку</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>Єдина система обліку БпЛА | ВАМПІР & ВИРІЙ 15 PRO</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
-      color-scheme: dark;
+      --bg-canvas: #06090e;
+      --bg-surface: #0c111a;
+      --bg-surface-2: #111825;
+      --bg-input: #080c14;
+      --line: rgba(148, 163, 184, 0.14);
+      --line-strong: rgba(148, 163, 184, 0.28);
+      --ink: #f1f5f9;
+      --ink-2: #94a3b8;
+      --ink-3: #64748b;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --ok: #10b981;
+      --ok-soft: rgba(16, 185, 129, 0.14);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.14);
+      --r-xl: 16px;
+      --r-lg: 12px;
+      --r-md: 9px;
+      --r-sm: 7px;
     }
-    body {
-      font-family: "Inter", system-ui, -apple-system, sans-serif;
-      background-color: #060a13;
-      background-image:
-        linear-gradient(to right, rgba(148, 163, 184, 0.05) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px),
-        radial-gradient(circle at 50% 0%, rgba(37, 99, 235, 0.14), transparent 55%);
-      background-size: 36px 36px, 36px 36px, 100% 100%;
-      color: #e2e8f0;
-      min-height: 100vh;
-    }
-    .tactical-card {
-      background: rgba(11, 18, 32, 0.9);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(148, 163, 184, 0.14);
-      border-radius: 1rem;
-    }
-    .holiday-card {
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(251, 191, 36, 0.12);
-    }
-    #snowCanvas {
-      position: fixed;
-      inset: 0;
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
       width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 5;
+      max-width: 100%;
+      overflow-x: hidden;
     }
-    .toast-box {
-      position: fixed;
-      right: 1rem;
-      bottom: 1rem;
-      z-index: 100;
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-      max-width: min(92vw, 24rem);
+
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background-color: var(--bg-canvas);
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.035) 1px, transparent 1px),
+        radial-gradient(900px 420px at 50% -120px, rgba(59, 130, 246, 0.14), transparent 70%);
+      background-size: 32px 32px, 32px 32px, 100% 100%;
+      color: var(--ink);
+      padding: calc(16px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));
+      min-height: 100dvh;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
     }
+
+    #mainApp {
+      width: 100%;
+      max-width: none;
+    }
+
+    .mono,
+    .kpi-val,
+    .tab-count,
+    .stat-count {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ico {
+      width: 16px; height: 16px; flex: 0 0 auto;
+      stroke: currentColor; fill: none; stroke-width: 1.75;
+      stroke-linecap: round; stroke-linejoin: round; vertical-align: -2px;
+    }
+    .ico-lg { width: 20px; height: 20px; vertical-align: 0; }
+    .ico-sm { width: 14px; height: 14px; }
+
+    .topbar {
+      width: 100%;
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 14px;
+      background: rgba(12, 17, 26, 0.9);
+      border: 1px solid var(--line);
+      border-radius: var(--r-xl);
+      padding: 14px 20px;
+      margin-bottom: 12px;
+      backdrop-filter: blur(12px);
+    }
+    .brand { display: flex; align-items: center; gap: 13px; min-width: 0; flex: 1 1 280px; }
+    .brand > div:last-child { min-width: 0; }
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: var(--r-md); flex: 0 0 auto;
+      background: var(--bg-surface-2); border: 1px solid var(--line-strong);
+      display: flex; align-items: center; justify-content: center; color: #93c5fd;
+    }
+    .brand-title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand-sub { font-size: 12px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .topbar-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .uav-switch {
+      display: flex; gap: 2px; background: var(--bg-input);
+      padding: 3px; border-radius: var(--r-md); border: 1px solid var(--line);
+    }
+
+    .nav-tabs {
+      width: 100%;
+      display: flex; gap: 5px; margin-bottom: 18px; flex-wrap: wrap;
+      background: rgba(12, 17, 26, 0.9);
+      padding: 6px; border-radius: var(--r-lg); border: 1px solid var(--line);
+      position: sticky; top: 8px; z-index: 30; backdrop-filter: blur(12px);
+    }
+    .tab-btn {
+      display: inline-flex; align-items: center; gap: 7px; width: auto; margin-top: 0;
+      padding: 8px 13px; font-size: 13px; font-weight: 500; white-space: nowrap; flex-shrink: 0;
+      background: rgba(17, 25, 39, 0.92); color: var(--ink); border: 1px solid var(--line-strong);
+      border-radius: var(--r-sm); text-transform: none; letter-spacing: 0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      cursor: pointer; transition: color 0.14s ease, background 0.14s ease, border-color 0.14s ease, transform 0.1s ease, box-shadow 0.14s ease;
+    }
+    .tab-count {
+      font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07); color: var(--ink-2);
+    }
+
+    .container, .table-container {
+      width: 100%;
+      background: var(--bg-surface);
+      padding: 24px 26px;
+      border-radius: var(--r-xl);
+      border: 1px solid var(--line);
+      margin-bottom: 18px;
+    }
+    h2 {
+      display: flex; align-items: center; justify-content: flex-start; gap: 9px;
+      margin: 0 0 20px; padding-bottom: 14px; border-bottom: 1px solid var(--line);
+      color: var(--ink); font-size: 16px; font-weight: 700; letter-spacing: -0.01em;
+    }
+    h3 {
+      display: inline-flex; align-items: center; gap: 8px; margin: 0;
+      font-size: 14px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink);
+    }
+
+    label {
+      display: block; margin-bottom: 6px; font-size: 11.5px; font-weight: 600;
+      color: var(--ink-2); letter-spacing: 0.01em;
+    }
+    input, select, textarea {
+      width: 100%; min-width: 0; padding: 0 12px;
+      background: var(--bg-input); border: 1px solid var(--line);
+      border-radius: var(--r-sm); color: var(--ink); font-size: 13.5px;
+      font-family: inherit;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    input, select { height: 42px; }
+    textarea { min-height: 110px; padding: 10px 12px; resize: vertical; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; }
+    input::placeholder, textarea::placeholder { color: var(--ink-3); }
+    input:hover:not([readonly]), select:hover:not(.locked-field), textarea:hover { border-color: var(--line-strong); }
+    input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible {
+      outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    }
+    input[type="file"] { padding: 7px 10px; font-size: 12px; color: var(--ink-2); }
+    select.locked-field, input.locked-field {
+      pointer-events: none; background: rgba(6, 9, 14, 0.6); border-color: var(--line); color: var(--ink-3); appearance: none;
+    }
+    optgroup { background: var(--bg-surface); color: var(--ink-2); }
+    option { background: var(--bg-surface); color: var(--ink); }
+
+    button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; margin-top: 20px; padding: 12px 16px; min-height: 42px;
+      background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff;
+      border: 1px solid rgba(254, 202, 202, 0.22);
+      border-radius: var(--r-sm); font-size: 13.5px; font-weight: 600;
+      cursor: pointer; touch-action: manipulation;
+      box-shadow: 0 8px 22px rgba(220, 38, 38, 0.32);
+      transition: background 0.14s ease, transform 0.08s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+    }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { background: var(--bg-surface-2); color: var(--ink-3); border-color: var(--line); box-shadow: none; cursor: not-allowed; }
+
+    .btn-add { background: linear-gradient(135deg, #3b82f6, #1d4ed8); border-color: rgba(191, 219, 254, 0.22); box-shadow: 0 8px 22px rgba(37, 99, 235, 0.32); margin-top: 14px; }
+    .btn-amber { background: linear-gradient(135deg, #fbbf24, #d97706); border-color: rgba(254, 243, 199, 0.3); box-shadow: 0 8px 22px rgba(217, 119, 6, 0.28); color: #090d14; }
+    .btn-small { width: auto; margin-top: 0; padding: 7px 12px; font-size: 12.5px; min-height: 36px; box-shadow: none; }
+    .btn-export { background: var(--ok-soft); color: #34d399; border-color: rgba(16, 185, 129, 0.35); }
+    .btn-import { background: rgba(59, 130, 246, 0.16); color: #93c5fd; border-color: rgba(96, 165, 250, 0.42); }
+    .btn-del { background: var(--danger-soft); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.32); padding: 5px 9px; font-size: 11.5px; margin: 0; width: auto; min-height: 32px; box-shadow: none; }
+    .btn-assign {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: rgba(59, 130, 246, 0.15); color: #93c5fd;
+      border: 1px solid rgba(96, 165, 250, 0.36);
+      padding: 3px 8px; font-size: 11px; font-weight: 600;
+      margin: 0 0 0 8px; width: auto; min-height: 24px; border-radius: 999px; box-shadow: none;
+      vertical-align: middle;
+    }
+    .btn-assign:hover { background: rgba(59, 130, 246, 0.28); border-color: rgba(147, 197, 253, 0.72); color: #eff6ff; box-shadow: none; }
+    .btn-logout { background: transparent; color: var(--ink-2); border: 1px solid var(--line); padding: 6px 11px; font-size: 12.5px; width: auto; margin-top: 0; min-height: 34px; box-shadow: none; }
+    .wa-link {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      background: #15803d; color: #fff; padding: 12px; border-radius: var(--r-sm);
+      text-decoration: none; font-weight: 600; font-size: 13.5px; margin-top: 12px;
+    }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 18px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+    .span-2 { grid-column: span 2; }
+
+    @media (max-width: 1200px) { .grid-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 1000px) {
+      .grid-3, .grid-4, .grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .span-2 { grid-column: span 2; }
+    }
+    @media (max-width: 768px) {
+      body {
+        padding: calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
+      }
+      .topbar { padding: 12px 14px; border-radius: var(--r-lg); gap: 10px; }
+      .brand-sub { white-space: normal; }
+      .topbar-controls { width: 100%; justify-content: space-between; }
+      .uav-switch { width: 100%; }
+      .uav-switch .tab-btn { flex: 1; justify-content: center; min-height: 38px; }
+      .user-badge { flex: 1 1 auto; justify-content: center; }
+
+      .nav-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        top: 6px;
+        padding: 5px;
+        gap: 6px;
+      }
+      .nav-tabs::-webkit-scrollbar { display: none; }
+      .tab-btn { min-height: 40px; padding: 8px 12px; }
+
+      .container, .table-container { padding: 16px 14px; border-radius: var(--r-lg); }
+      h2 { font-size: 15px; margin-bottom: 16px; }
+      .grid-3, .grid-4, .grid-5 { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+      .span-2 { grid-column: span 1; }
+      input, select, textarea { font-size: 16px; }
+      input, select { height: 44px; }
+      .table-actions .btn-small, .table-actions input, .table-actions select { width: 100%; }
+    }
+
+    .panel-dashed {
+      background: var(--bg-input); padding: 16px; border-radius: var(--r-lg);
+      border: 1px dashed var(--line-strong); margin-bottom: 16px;
+    }
+    .panel-title { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: var(--ink-2); margin-bottom: 12px; }
+    .hint-text { font-size: 12px; color: var(--ink-3); margin-top: 6px; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+      border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap;
+    }
+    .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .badge-ok { background: var(--ok-soft); color: #34d399; }
+    .badge-rep { background: var(--warn-soft); color: #fbbf24; }
+    .badge-done { background: var(--accent-soft); color: #93c5fd; }
+
+    .status-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      width: auto;
+      min-height: 28px;
+      margin: 0;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      box-shadow: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.1s ease, filter 0.14s ease, border-color 0.14s ease;
+    }
+    .status-pill-btn::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .status-pill-btn.badge-ok {
+      background: var(--ok-soft);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.28);
+    }
+    .status-pill-btn.badge-rep {
+      background: var(--warn-soft);
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, 0.28);
+    }
+    .status-pill-btn.badge-done {
+      background: var(--accent-soft);
+      color: #93c5fd;
+      border-color: rgba(59, 130, 246, 0.28);
+    }
+    .status-pill-btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.15);
+      box-shadow: none;
+    }
+
+    .user-badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px;
+      border-radius: var(--r-sm); font-size: 12px; font-weight: 500;
+      background: var(--bg-surface-2); color: var(--ink); border: 1px solid var(--line); white-space: nowrap;
+    }
+    .user-badge.is-admin { border-color: rgba(245, 158, 11, 0.4); color: #fbbf24; }
+    .user-badge.is-mod { border-color: rgba(168, 85, 247, 0.4); color: #e9d5ff; }
+
+    .table-actions {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; gap: 10px;
+    }
+    .table-wrapper { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-input); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+    th {
+      position: sticky; top: 0; background: var(--bg-surface-2); color: var(--ink-2);
+      font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;
+      padding: 11px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; z-index: 2;
+    }
+    td { padding: 10px 14px; border-bottom: 1px solid rgba(148, 163, 184, 0.08); vertical-align: middle; max-width: 300px; overflow-wrap: break-word; }
+    th:first-child, td:first-child { width: 1%; white-space: nowrap; text-align: center; color: var(--ink-3); }
+    tbody tr:hover td { background: rgba(255, 255, 255, 0.025); }
+
+    .stat-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+    @media (max-width: 900px) { .stat-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 500px) { .stat-kpis { grid-template-columns: minmax(0, 1fr); } }
+    .kpi-card { background: var(--bg-input); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 18px 16px; }
+    .kpi-val { font-size: 28px; font-weight: 700; margin-bottom: 4px; }
+    .kpi-lbl { font-size: 11.5px; color: var(--ink-2); }
+
+    .stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 1000px) { .stat-grid { grid-template-columns: minmax(0, 1fr); } }
+    .stat-box { background: var(--bg-input); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 16px; }
+    .stat-box h4 { font-size: 12px; font-weight: 600; color: var(--ink-2); margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+    .stat-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid rgba(148, 163, 184, 0.07); font-size: 13px; }
+    .stat-row:last-child { border-bottom: none; }
+    .stat-count { font-size: 12px; font-weight: 600; color: #93c5fd; background: var(--accent-soft); padding: 2px 8px; border-radius: 999px; }
+
+    .empty-row { text-align: center; color: var(--ink-3); padding: 28px; }
+    #msg { margin-top: 12px; text-align: center; font-weight: 600; }
+    .hidden { display: none !important; }
+    a.vid-link { color: #38bdf8; text-decoration: none; font-weight: 600; }
+    a.vid-link:hover { text-decoration: underline; }
+
+    .auth-screen {
+      position: fixed; inset: 0; background: rgba(6, 9, 14, 0.92); backdrop-filter: blur(10px);
+      display: flex; align-items: center; justify-content: center; z-index: 2000; padding: 16px; overflow-y: auto;
+    }
+    .auth-card {
+      background: var(--bg-surface); border: 1px solid var(--line-strong); border-radius: var(--r-xl);
+      padding: 28px; width: 100%; max-width: 420px; text-align: center;
+    }
+    .auth-logo {
+      width: 48px; height: 48px; margin: 0 auto 12px; border-radius: var(--r-lg);
+      background: var(--accent-soft); border: 1px solid rgba(59, 130, 246, 0.35);
+      display: flex; align-items: center; justify-content: center; color: #93c5fd;
+    }
+    .auth-title { font-size: 16px; font-weight: 700; }
+    .auth-err { color: #fca5a5; font-size: 12.5px; font-weight: 500; margin-top: 10px; min-height: 18px; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(4, 7, 12, 0.76); backdrop-filter: blur(8px);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 3000;
+      animation: modalFadeIn 0.16s ease-out;
+    }
+    .modal-card {
+      width: 100%; max-width: 450px; background: var(--bg-surface); border: 1px solid var(--line-strong);
+      border-radius: var(--r-xl); padding: 22px; box-shadow: 0 28px 70px rgba(0, 0, 0, 0.75);
+      animation: modalScaleIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .modal-head { display: flex; align-items: center; gap: 13px; margin-bottom: 16px; }
+    .modal-icon {
+      width: 42px; height: 42px; border-radius: var(--r-md); flex: 0 0 auto;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--warn-soft); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+    .modal-icon.is-ready { background: var(--ok-soft); color: #34d399; border-color: rgba(16, 185, 129, 0.35); }
+    .modal-title { font-size: 15px; font-weight: 700; color: var(--ink); }
+    .modal-sub { font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+    .modal-body { background: var(--bg-input); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+    .modal-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; flex-wrap: wrap; }
+    .modal-row > span { color: var(--ink-2); }
+    .modal-transition { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .modal-arrow { color: var(--ink-3); font-weight: 700; }
+    .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+    .modal-actions button { margin-top: 0; padding: 10px 14px; font-size: 13px; }
+    .btn-modal-cancel { background: var(--bg-surface-2); color: var(--ink-2); border: 1px solid var(--line); box-shadow: none; }
+    .btn-modal-ok { background: var(--accent); color: #fff; box-shadow: none; }
+    .btn-modal-ok.is-repair { background: var(--warn); color: #090d14; box-shadow: none; }
+
+    .nav-tabs .tab-btn.active,
+    .nav-tabs .tab-btn.active:hover {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.42), rgba(29, 78, 216, 0.28));
+      border-color: rgba(96, 165, 250, 0.85);
+      color: #dbeafe;
+      box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.38), 0 8px 22px rgba(37, 99, 235, 0.34);
+    }
+    .nav-tabs .tab-btn.active-red,
+    .nav-tabs .tab-btn.active-red:hover {
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.42), rgba(185, 28, 28, 0.28));
+      border-color: rgba(248, 113, 113, 0.85);
+      color: #fee2e2;
+      box-shadow: 0 0 0 1px rgba(248, 113, 113, 0.38), 0 8px 22px rgba(220, 38, 38, 0.34);
+    }
+    .nav-tabs .tab-btn:hover {
+      background: rgba(30, 41, 59, 0.95);
+      border-color: rgba(148, 163, 184, 0.55);
+      color: #f8fafc;
+      transform: translateY(-1px);
+    }
+    .uav-switch .tab-btn:not(.active) { background: rgba(15, 23, 42, 0.85); color: var(--ink-2); border: 1px solid var(--line); }
+    .uav-switch .tab-btn.active,
+    .uav-switch .tab-btn.active:hover {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.48), rgba(29, 78, 216, 0.32));
+      border-color: rgba(147, 197, 253, 0.9);
+      color: #eff6ff;
+      box-shadow: 0 0 16px rgba(59, 130, 246, 0.36);
+    }
+    button:not(:disabled):hover {
+      background: linear-gradient(135deg, #f87171, #dc2626);
+      border-color: rgba(254, 202, 202, 0.45);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 26px rgba(220, 38, 38, 0.45);
+    }
+    .btn-add:not(:disabled):hover {
+      background: linear-gradient(135deg, #60a5fa, #2563eb);
+      border-color: rgba(191, 219, 254, 0.45);
+      box-shadow: 0 10px 26px rgba(37, 99, 235, 0.48);
+    }
+    .btn-amber:not(:disabled):hover {
+      background: linear-gradient(135deg, #fcd34d, #f59e0b);
+      border-color: rgba(254, 243, 199, 0.55);
+      color: #090d14;
+      box-shadow: 0 10px 26px rgba(217, 119, 6, 0.45);
+    }
+    .btn-export:not(:disabled):hover { background: rgba(16, 185, 129, 0.26); border-color: rgba(52, 211, 153, 0.72); color: #a7f3d0; box-shadow: 0 0 16px rgba(16, 185, 129, 0.3); }
+    .btn-import:not(:disabled):hover { background: rgba(59, 130, 246, 0.26); border-color: rgba(147, 197, 253, 0.72); color: #dbeafe; box-shadow: 0 0 16px rgba(59, 130, 246, 0.3); }
+    .btn-del:not(:disabled):hover { background: rgba(239, 68, 68, 0.28); border-color: rgba(248, 113, 113, 0.72); color: #fecaca; box-shadow: none; }
+    .btn-logout:not(:disabled):hover { background: var(--danger-soft); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; box-shadow: none; }
+
+    .desktop-update-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      background: rgba(59, 130, 246, 0.14); border: 1px solid rgba(96, 165, 250, 0.45);
+      color: #dbeafe; border-radius: var(--r-lg); padding: 10px 16px; margin-bottom: 12px; font-size: 13px;
+    }
+
+    @keyframes modalFadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes modalScaleIn { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
   </style>
 </head>
-<body class="overflow-x-hidden">
-  <!-- Декоративний шар снігу та сповіщень -->
-  <canvas id="snowCanvas"></canvas>
-  <div id="toastContainer" class="toast-box"></div>
+<body>
 
-  <!-- Банер автооновлення Electron -->
-  <div id="updateBanner" role="status" aria-live="polite" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[90] w-[min(92vw,36rem)] tactical-card holiday-card px-4 py-3 flex items-center justify-between gap-3 shadow-2xl border border-amber-400/30">
-    <div class="min-w-0 text-xs">
-      <div id="updateTitle" class="font-bold text-amber-200 truncate">Доступне оновлення</div>
-      <div id="updateSub" class="text-slate-300 truncate">Підготовка...</div>
-      <div id="updateProgressWrap" class="hidden mt-1.5 h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
-        <div id="updateProgressBar" class="h-full w-0 bg-emerald-400 transition-all duration-200"></div>
+<svg aria-hidden="true" class="hidden">
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 5-3.2 8.4-7 9-3.8-.6-7-4-7-9V6l7-3z"/></symbol>
+  <symbol id="i-drone" viewBox="0 0 24 24"><path d="M12 10h0M9 12h6M7 7l3 3M17 7l-3 3M7 17l3-3M17 17l-3-3"/><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9L1.8 18.5A2 2 0 0 0 3.5 21.5h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7L12 12l8.7-5M12 12v9"/></symbol>
+  <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-weapon" viewBox="0 0 24 24"><path d="M3 12h12l2-2h4v3h-3l-2 2H9l-2 3H4l1-3H3v-3z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3m0 0l-4 4m4-4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.4L3 16m0-4a9 9 0 0 1 15.5-6.4L21 8"/><path d="M3 21v-5h5M21 3v5h-5"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3v-4z"/></symbol>
+</svg>
+
+<div id="authScreen" class="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo"><svg class="ico ico-lg"><use href="#i-shield"/></svg></div>
+    <div class="auth-title">Єдина система обліку БпЛА</div>
+    <div style="display:flex; gap:8px; margin:14px 0 16px;">
+      <button type="button" id="authTabLogin" class="tab-btn active" style="flex:1;" onclick="switchAuthMode('login')">Вхід</button>
+      <button type="button" id="authTabReg" class="tab-btn" style="flex:1;" onclick="switchAuthMode('reg')">Реєстрація</button>
+    </div>
+    <div id="loginBox" style="display:flex; flex-direction:column; gap:12px; text-align:left;">
+      <div>
+        <label>Логін</label>
+        <input type="text" id="appLoginInput" placeholder="Введіть логін" autocomplete="username" onkeydown="if(event.key==='Enter') document.getElementById('appPassInput').focus()">
+      </div>
+      <div>
+        <label>Пароль</label>
+        <input type="password" id="appPassInput" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter') unlockApp()">
+      </div>
+      <button type="button" id="btnLoginSubmit" onclick="unlockApp()" style="margin-top:8px;">Увійти в систему</button>
+    </div>
+    <div id="regBox" class="hidden" style="display:flex; flex-direction:column; gap:10px; text-align:left;">
+      <div>
+        <label>Новий логін (латиницею) *</label>
+        <input type="text" id="regLogin" placeholder="Наприклад: sokol">
+      </div>
+      <div>
+        <label>Ваш позивний *</label>
+        <input type="text" id="regCallsign" placeholder="Наприклад: Сокіл">
+      </div>
+      <div>
+        <label>Оберіть вашу позицію *</label>
+        <select id="regPosition" onchange="toggleCustomPos()">
+          <option value='СЗМ "КАКТУС"'>СЗМ "КАКТУС"</option>
+          <option value='СЗМ "ШИПШИНА"'>СЗМ "ШИПШИНА"</option>
+          <option value="CUSTOM">-- Ввести іншу позицію --</option>
+        </select>
+        <input type="text" id="regCustomPos" class="hidden" style="margin-top:8px;" placeholder='Наприклад: СЗМ "ДУБ"'>
+      </div>
+      <div>
+        <label>Створіть власний пароль (мін. 6 символів) *</label>
+        <input type="password" id="regPass" placeholder="••••••••">
+      </div>
+      <div>
+        <label>Код доступу (визначає БпЛА та роль) *</label>
+        <input type="password" id="regCode" placeholder="Код від адміністратора">
+      </div>
+      <button type="button" id="btnRegSubmit" onclick="registerNewUser()" style="margin-top:6px; background:linear-gradient(135deg,#10b981,#059669);">Зареєструватися</button>
+    </div>
+    <div id="authErr" class="auth-err"></div>
+    <div style="margin-top:14px; padding-top:10px; border-top:1px solid var(--line); font-size:11.5px; color:var(--ink-3);">
+      Розробник системи: <span style="color:var(--ink-2); font-weight:600;">Віктор Олійник</span>
+    </div>
+  </div>
+</div>
+
+<div id="mainApp" class="hidden">
+  <div id="desktopUpdateBanner" class="desktop-update-banner hidden">
+    <span id="desktopUpdateText">Доступне оновлення програми.</span>
+    <button type="button" id="desktopUpdateBtn" class="btn-small btn-add" style="margin-top:0;">Оновити зараз</button>
+  </div>
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-icon" id="brandIcon"><svg class="ico ico-lg"><use href="#i-drone"/></svg></div>
+      <div>
+        <div class="brand-title" id="brandTitle">Система обліку БпЛА</div>
+        <div class="brand-sub" id="brandSub">Оперативний контроль бортового парку та фіксація втрат</div>
       </div>
     </div>
-    <div class="flex items-center gap-2 shrink-0">
-      <button id="updateActionBtn" type="button" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-bold transition">Оновити</button>
-      <button id="updateDismissBtn" type="button" aria-label="Закрити" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition">✕</button>
+    <div class="topbar-controls">
+      <div id="uavSwitcher" class="uav-switch hidden">
+        <button type="button" id="swVampire" class="tab-btn active" style="padding:6px 12px; font-size:12px;" onclick="selectActiveUav('vampire')"><svg class="ico ico-sm"><use href="#i-drone"/></svg> ВАМПІР</button>
+        <button type="button" id="swVyriy" class="tab-btn" style="padding:6px 12px; font-size:12px;" onclick="selectActiveUav('vyriy')"><svg class="ico ico-sm"><use href="#i-bolt"/></svg> ВИРІЙ 15 PRO</button>
+      </div>
+      <span id="userRoleBadge" class="user-badge"><svg class="ico ico-sm"><use href="#i-user"/></svg> Пілот</span>
+      <span class="badge badge-ok">Realtime</span>
+      <button type="button" class="btn-logout" onclick="lockApp()"><svg class="ico ico-sm"><use href="#i-logout"/></svg> Вийти</button>
     </div>
   </div>
 
-  <!-- ЕКРАН АВТОРИЗАЦІЇ -->
-  <main id="authScreen" class="relative z-10 min-h-screen flex items-center justify-center p-4">
-    <div class="w-full max-w-md tactical-card holiday-card p-6 sm:p-8 space-y-5">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-emerald-500 flex items-center justify-center text-xl shadow-lg">🎄</div>
-        <div>
-          <div class="text-[11px] font-bold uppercase tracking-widest text-amber-300">Firebase Live · RBAC</div>
-          <h1 class="text-xl font-extrabold text-white">Засоби Взводу БпЛА</h1>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-900/90 border border-slate-800">
-        <button id="tabLogin" type="button" class="py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white transition">Вхід</button>
-        <button id="tabRegister" type="button" class="py-2 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition">Реєстрація</button>
-      </div>
-
-      <form id="authForm" class="space-y-4">
-        <div>
-          <label for="authEmail" class="block text-xs font-semibold text-slate-300 mb-1.5">Email</label>
-          <input id="authEmail" type="email" required value="operator@unit.ua" placeholder="operator@unit.ua" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-slate-800 text-sm text-white focus:outline-none focus:border-blue-500" />
-        </div>
-        <div>
-          <label for="authPassword" class="block text-xs font-semibold text-slate-300 mb-1.5">Пароль</label>
-          <input id="authPassword" type="password" required value="••••••••" placeholder="Мінімум 6 символів" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-slate-800 text-sm text-white focus:outline-none focus:border-blue-500" />
-        </div>
-        <div id="authError" class="hidden text-xs text-rose-300 bg-rose-950/60 border border-rose-500/30 rounded-xl px-3 py-2"></div>
-        <button id="authSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 hover:opacity-95 text-white text-sm font-bold transition">Увійти</button>
-      </form>
-
-      <div class="pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
-        <span id="envBadge">WEB MODE</span>
-        <button id="demoPreviewBtn" type="button" class="text-amber-300 hover:underline">Демо-режим інтерфейсу</button>
-      </div>
-    </div>
-  </main>
-
-  <!-- ОСНОВНИЙ ІНТЕРФЕЙС -->
-  <div id="appShell" class="hidden relative z-10 min-h-screen flex flex-col">
-    <header class="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/85 backdrop-blur-md">
-      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <span class="text-2xl">🛸</span>
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="font-extrabold text-white text-sm sm:text-base">Засоби Взводу БпЛА</span>
-              <span id="desktopBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">DESKTOP APP</span>
-            </div>
-            <div id="userMeta" class="text-xs text-slate-400">Оператор · RBAC</div>
-          </div>
-        </div>
-        <div class="flex items-center gap-2">
-          <button id="checkUpdateBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-200 text-xs font-semibold transition">Перевірити оновлення</button>
-          <button id="logoutBtn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/30 text-rose-200 text-xs font-semibold transition">Вийти</button>
-        </div>
-      </div>
-    </header>
-
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
-      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="tactical-card p-4">
-          <div class="text-xs text-slate-400">БпЛА в строю</div>
-          <div id="kpiUav" class="text-2xl font-extrabold text-white mt-1">0</div>
-        </div>
-        <div class="tactical-card p-4">
-          <div class="text-xs text-slate-400">Озброєння</div>
-          <div id="kpiWeapons" class="text-2xl font-extrabold text-white mt-1">0</div>
-        </div>
-        <div class="tactical-card p-4">
-          <div class="text-xs text-slate-400">Особовий склад</div>
-          <div id="kpiCrew" class="text-2xl font-extrabold text-white mt-1">0</div>
-        </div>
-        <div class="tactical-card p-4">
-          <div class="text-xs text-slate-400">Статус синхронізації</div>
-          <div id="kpiSync" class="text-sm font-bold text-emerald-300 mt-2">Готово</div>
-        </div>
-      </section>
-
-      <section class="tactical-card p-5 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <h2 class="text-sm font-bold text-white uppercase tracking-wider">Журнал подій та оновлень</h2>
-          <span class="text-xs text-slate-400">Локальний перегляд</span>
-        </div>
-        <div id="activityFeed" class="text-xs text-slate-300 space-y-2">
-          <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">Система обліку готова до роботи. Для повної синхронізації з Firestore увійдіть під обліковим записом підрозділу.</div>
-        </div>
-      </section>
-
-      <section class="tactical-card p-5 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <h2 class="text-sm font-bold text-white uppercase tracking-wider">Останні мої дії</h2>
-          <span class="text-xs text-slate-400">Кабінет</span>
-        </div>
-        <div id="myActionsFeed" class="text-xs text-slate-300 space-y-2"></div>
-      </section>
-    </main>
+  <div class="nav-tabs">
+    <button type="button" class="tab-btn active-red" id="tabBtnReport" onclick="switchTab('report')"><svg class="ico"><use href="#i-alert"/></svg> Рапорт втрати</button>
+    <button type="button" class="tab-btn" id="tabBtnNeeds" onclick="switchTab('needs')"><svg class="ico"><use href="#i-box"/></svg> Потреба <span class="tab-count" id="tabNeedCount">0</span></button>
+    <button type="button" class="tab-btn" id="tabBtnStock" onclick="switchTab('stock')"><svg class="ico"><use href="#i-drone"/></svg> Наявні борти <span class="tab-count" id="tabStockCount">0</span></button>
+    <button type="button" class="tab-btn" id="tabBtnJournal" onclick="switchTab('journal')"><svg class="ico"><use href="#i-table"/></svg> Журнал втрат <span class="tab-count" id="tabLossCount">0</span></button>
+    <button type="button" class="tab-btn" id="tabBtnStats" onclick="switchTab('stats')"><svg class="ico"><use href="#i-chart"/></svg> Статистика</button>
+    <button type="button" class="tab-btn admin-only-del hidden" id="tabBtnUsers" onclick="switchTab('users')"><svg class="ico"><use href="#i-users"/></svg> Користувачі <span class="tab-count" id="tabUserCount">0</span></button>
+    <button type="button" class="tab-btn hidden" id="tabBtnWeapons" onclick="switchTab('weapons')"><svg class="ico"><use href="#i-weapon"/></svg> Облік зброї <span class="tab-count" id="tabWeaponCount">0</span></button>
+    <button type="button" class="tab-btn hidden" id="tabBtnPersonnel" onclick="switchTab('personnel')"><svg class="ico"><use href="#i-users"/></svg> Особовий склад <span class="tab-count" id="tabPersonnelCount">0</span></button>
   </div>
 
-  <script>
-    const $ = (id) => document.getElementById(id);
+  <div id="secStock" class="table-container hidden">
+    <div class="table-actions">
+      <h3 style="color:#34d399;" id="stockHeaderTitle"><svg class="ico"><use href="#i-drone"/></svg> Наявні борти (<span id="stockCount">0</span> шт.)</h3>
+    </div>
+    <div id="adminAddPanel" class="panel-dashed hidden">
+      <div class="grid-4">
+        <input type="text" id="newSerial" placeholder="Борт / Серійний № *">
+        <select id="newMvo">
+          <option value="СИЧ О.В.">МВО: СИЧ О.В.</option>
+          <option value="ОЛІЙНИК В.І.">МВО: ОЛІЙНИК В.І.</option>
+        </select>
+        <input type="text" id="newStarlink" placeholder="KIT Starlink">
+        <select id="newBattery"></select>
+      </div>
+      <button type="button" class="btn-add" id="btnAddStock" onclick="addDroneToStock()"><svg class="ico"><use href="#i-plus"/></svg> Додати борт на облік</button>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead><tr><th>№</th><th>Борт №</th><th>МВО</th><th>KIT Starlink</th><th>Комплект АКБ</th><th>Стан</th><th class="mod-col hidden">Дія</th></tr></thead>
+        <tbody id="stockBody"><tr><td colspan="7" class="empty-row">Завантаження...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
 
-    function showToast(message, type = "info") {
-      const container = $("toastContainer");
-      if (!container) return;
-      const el = document.createElement("div");
-      const palette = type === "error"
-        ? "bg-rose-950/95 border-rose-500/40 text-rose-100"
-        : "bg-slate-900/95 border-emerald-500/40 text-emerald-100";
-      el.className = `px-4 py-2.5 rounded-xl border text-xs font-medium shadow-xl ${palette}`;
-      el.textContent = message;
-      container.appendChild(el);
-      setTimeout(() => el.remove(), 4000);
+  <div id="secReport" class="container">
+    <h2 id="reportHeaderTitle"><svg class="ico ico-lg"><use href="#i-alert"/></svg> Рапорт втрати БпЛА</h2>
+    <form id="lossForm">
+      <div class="grid-3">
+        <div><label>Оберіть борт зі списку наявних *</label><select id="serialSelect" onchange="fillFromStock()"><option value="">-- Ввести номер вручну --</option></select></div>
+        <div><label>Бортовий / Серійний № *</label><input type="text" id="serial" placeholder="Введіть або підтвердіть № *" required></div>
+        <div><label>МВО *</label><select id="mvo" required><option value="СИЧ О.В.">СИЧ О.В.</option><option value="ОЛІЙНИК В.І.">ОЛІЙНИК В.І.</option></select></div>
+        <div><label>Дата та час втрати *</label><input type="datetime-local" id="incidentTime" required></div>
+        <div><label>Підрозділ / Позиція *</label><input type="text" id="unit" class="locked-field" readonly tabindex="-1" required></div>
+        <div><label>Позивний пілота *</label><select id="crew" required><option value="" disabled selected>-- Пілот --</option></select></div>
+        <div><label>KIT-номер Starlink *</label><input type="text" id="starlink" placeholder="KIT00000000"></div>
+        <div><label id="techSpecLabel">Конфігурація зв'язку / антени</label><select id="techSpec"></select></div>
+        <div><label>Тип батареї *</label><select id="batteryType" required></select></div>
+        <div><label>Мета вильоту *</label><select id="mission" required></select></div>
+        <div><label>Район / Координати втрати *</label><input type="text" id="coords" placeholder="Н.п., квадрат або MGRS" required></div>
+        <div><label>Основна причина втрати *</label><select id="reason" required></select></div>
+        <div><label>Статус борта та вантажу *</label><select id="status" required></select></div>
+        <div><label>Прикріпити відео (до 100 МБ)</label><input type="file" id="mediaFile" accept="image/*,video/*"></div>
+        <div><label>Детальний опис обставин</label><input type="text" id="details" placeholder="Висота, дистанція, телеметрія..."></div>
+      </div>
+      <button type="submit" id="btn"><svg class="ico"><use href="#i-send"/></svg> Відправити рапорт</button>
+      <div id="msg"></div>
+      <a id="waBtn" href="#" target="_blank" class="wa-link hidden"><svg class="ico"><use href="#i-send"/></svg> Відправити рапорт у WhatsApp</a>
+    </form>
+  </div>
+
+  <div id="secNeeds" class="container hidden">
+    <h2 style="color:#93c5fd;"><svg class="ico ico-lg"><use href="#i-box"/></svg> Потреба на позицію</h2>
+    <form id="needForm">
+      <div class="grid-3">
+        <div><label>Назва позиції *</label><input type="text" id="needUnit" class="locked-field" readonly tabindex="-1" required></div>
+        <div><label>Дата подачі потреби *</label><input type="date" id="needDate" required></div>
+        <div><label>Тип палива *</label><select id="needFuelType" required><option value="Не потрібно">Не потрібно</option><option value="Бензин">Бензин</option><option value="Дизель">Дизель</option></select></div>
+        <div><label>Кількість палива (л.)</label><input type="number" id="needFuelQty" min="0" placeholder="Наприклад: 40"></div>
+        <div><label>Вода (кількість л.)</label><input type="number" id="needWater" min="0" placeholder="Наприклад: 30"></div>
+        <div><label>Їжа</label><input type="text" id="needFood" placeholder="Сухпайки, консерви, кава..."></div>
+        <div><label>Розхідники</label><input type="text" id="needConsumables" placeholder="Пропелери, плівка, скотч, стяжки..."></div>
+        <div class="span-2"><label>Обладнання</label><input type="text" id="needEquipment" placeholder="Генератор, EcoFlow, Starlink, АКБ..."></div>
+      </div>
+      <button type="submit" id="btnNeed" class="btn-add"><svg class="ico"><use href="#i-send"/></svg> Відправити потребу</button>
+      <div id="needMsg" style="margin-top:14px; text-align:center; font-weight:700;"></div>
+      <a id="needWaBtn" href="#" target="_blank" class="wa-link hidden"><svg class="ico"><use href="#i-send"/></svg> Надіслати потребу у WhatsApp</a>
+    </form>
+    <div class="table-actions" style="margin-top:26px;">
+      <h3><svg class="ico"><use href="#i-table"/></svg> Історія поданих потреб</h3>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead><tr><th>№</th><th>Дата</th><th>Позиція</th><th>Пілот</th><th>Паливо</th><th>Вода (л)</th><th>Їжа</th><th>Розхідники</th><th>Обладнання</th><th>Статус</th><th class="mod-col hidden">Змінити</th></tr></thead>
+        <tbody id="needsBody"><tr><td colspan="11" class="empty-row">Завантаження...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="secJournal" class="table-container hidden">
+    <div class="table-actions">
+      <h3><svg class="ico"><use href="#i-table"/></svg> Журнал втрат</h3>
+      <button type="button" class="btn-small btn-export" onclick="exportToExcel()"><svg class="ico ico-sm"><use href="#i-download"/></svg> Завантажити в Excel</button>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead><tr><th>№</th><th>Час</th><th>МВО</th><th>Позиція</th><th>Екіпаж</th><th>Борт №</th><th>Starlink</th><th id="thTechSpec">Антена/Зв'язок</th><th>Батарея</th><th>Мета</th><th>Координати</th><th>Причина</th><th>Статус</th><th>Обставини</th><th>Відео</th></tr></thead>
+        <tbody id="tableBody"><tr><td colspan="15" class="empty-row">Завантаження...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="secStats" class="table-container hidden">
+    <div class="table-actions"><h3><svg class="ico"><use href="#i-chart"/></svg> Аналітика та статистика</h3></div>
+    <div class="stat-kpis" id="statKpis"></div>
+    <div class="stat-grid" id="statGrid"></div>
+  </div>
+
+  <div id="secUsers" class="table-container hidden">
+    <div class="table-actions"><h3 style="color:#fbbf24;"><svg class="ico"><use href="#i-users"/></svg> Користувачі системи (<span id="userTotalCount">0</span>)</h3></div>
+    <div class="panel-dashed" style="border-color:rgba(59,130,246,0.45);">
+      <div class="panel-title" style="color:#93c5fd;"><svg class="ico ico-sm"><use href="#i-download"/></svg> Перенесення даних зі старої Google Таблиці</div>
+      <div class="grid-3">
+        <div class="span-2">
+          <label>Посилання на Google Apps Script (закінчується на /exec)</label>
+          <input type="text" id="importScriptUrl" placeholder="https://script.google.com/...">
+        </div>
+        <div>
+          <label>Куди завантажити дані?</label>
+          <select id="importTargetUav">
+            <option value="vampire">У базу «ВАМПІР»</option>
+            <option value="vyriy">У базу «Вирій 15 Pro»</option>
+          </select>
+        </div>
+      </div>
+      <button type="button" class="btn-add" id="btnRunImport" onclick="importFromGoogleSheet()"><svg class="ico"><use href="#i-download"/></svg> Перенести наявні борти, втрати та потреби</button>
+      <div id="importStatus" style="margin-top:10px; font-size:13px; font-weight:700; text-align:center;"></div>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead><tr><th>№</th><th>Логін</th><th>Позивний</th><th>Позиція</th><th>БпЛА</th><th>Роль</th><th>Змінити роль</th><th>Видалити</th></tr></thead>
+        <tbody id="usersBody"><tr><td colspan="8" class="empty-row">Завантаження...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="secWeapons" class="table-container hidden">
+    <div class="table-actions">
+      <h3 style="color:#fbbf24;"><svg class="ico"><use href="#i-weapon"/></svg> Облік зброї (<span id="weaponTotalCount">0</span>)</h3>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <input type="text" id="weaponSearch" placeholder="Пошук: зброя, №, ПІБ, позивний..." oninput="renderWeapons()" style="width:240px; height:36px;">
+        <button type="button" class="btn-small btn-import mod-col hidden" onclick="toggleImportPanel('weaponsImportPanel')"><svg class="ico ico-sm"><use href="#i-upload"/></svg> Імпорт</button>
+        <button type="button" class="btn-small btn-export" onclick="exportWeaponsToExcel()"><svg class="ico ico-sm"><use href="#i-download"/></svg> Excel</button>
+      </div>
+    </div>
+
+    <div id="weaponsImportPanel" class="panel-dashed hidden" style="border-color:rgba(59,130,246,0.45);">
+      <div class="panel-title" style="color:#93c5fd;"><svg class="ico ico-sm"><use href="#i-upload"/></svg> Масовий імпорт зброї (.xlsx / .csv / .tsv або вставка з Excel)</div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+        <input type="file" id="weaponsImportFile" accept=".xlsx,.xls,.csv,.tsv,.txt" onchange="handleWeaponsFile(this)" style="max-width:340px;">
+        <button type="button" class="btn-small btn-import" onclick="runWeaponsImport()"><svg class="ico ico-sm"><use href="#i-upload"/></svg> Імпортувати рядки</button>
+      </div>
+      <textarea id="weaponsImportText" placeholder="Формат колонок (через Tab або ;): Назва | Серійний № | Звання | ПІБ | Позивний&#10;АК-74	№ 123456	Сержант	Олійник Віктор Іванович	Доцент"></textarea>
+      <div id="weaponsImportStatus" class="hint-text"></div>
+    </div>
+
+    <div class="panel-dashed mod-col hidden" style="border-color:rgba(245,158,11,0.45);">
+      <div class="panel-title" style="color:#fbbf24;"><svg class="ico ico-sm"><use href="#i-plus"/></svg> Додати зброю</div>
+      <div class="grid-5">
+        <div>
+          <label>Назва / тип зброї *</label>
+          <input type="text" id="newWeaponName" placeholder="Наприклад: АК-74">
+        </div>
+        <div>
+          <label>Серійний номер</label>
+          <input type="text" id="newWeaponSerial" placeholder="Наприклад: № 123456">
+        </div>
+        <div>
+          <label>Військове звання *</label>
+          <select id="newWeaponRank">
+            <option value="" disabled selected>-- Оберіть звання --</option>
+            <optgroup label="Рядовий склад">
+              <option value="Рекрут">Рекрут</option>
+              <option value="Солдат">Солдат</option>
+              <option value="Старший солдат">Старший солдат</option>
+            </optgroup>
+            <optgroup label="Сержантський і старшинський склад">
+              <option value="Молодший сержант">Молодший сержант</option>
+              <option value="Сержант">Сержант</option>
+              <option value="Старший сержант">Старший сержант</option>
+              <option value="Головний сержант">Головний сержант</option>
+              <option value="Штаб-сержант">Штаб-сержант</option>
+              <option value="Майстер-сержант">Майстер-сержант</option>
+              <option value="Старший майстер-сержант">Старший майстер-сержант</option>
+              <option value="Головний майстер-сержант">Головний майстер-сержант</option>
+            </optgroup>
+            <optgroup label="Молодший офіцерський склад">
+              <option value="Молодший лейтенант">Молодший лейтенант</option>
+              <option value="Лейтенант">Лейтенант</option>
+              <option value="Старший лейтенант">Старший лейтенант</option>
+              <option value="Капітан">Капітан</option>
+            </optgroup>
+            <optgroup label="Старший офіцерський склад">
+              <option value="Майор">Майор</option>
+              <option value="Підполковник">Підполковник</option>
+              <option value="Полковник">Полковник</option>
+            </optgroup>
+            <optgroup label="Вищий офіцерський склад">
+              <option value="Бригадний генерал">Бригадний генерал</option>
+              <option value="Генерал-майор">Генерал-майор</option>
+              <option value="Генерал-лейтенант">Генерал-лейтенант</option>
+              <option value="Генерал">Генерал</option>
+            </optgroup>
+          </select>
+        </div>
+        <div>
+          <label>ПІБ *</label>
+          <input type="text" id="newWeaponFio" placeholder="Прізвище Ім'я По батькові">
+        </div>
+        <div>
+          <label>Позивний *</label>
+          <input type="text" id="newWeaponCallsign" placeholder="Наприклад: Сокіл">
+        </div>
+      </div>
+      <button type="button" class="btn-add btn-amber" id="btnAddWeapon" onclick="addWeapon()"><svg class="ico"><use href="#i-plus"/></svg> Додати запис про зброю</button>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead><tr><th>№</th><th>Зброя</th><th>Серійний №</th><th>Звання</th><th>ПІБ</th><th>Позивний</th><th>Видалити</th></tr></thead>
+        <tbody id="weaponsBody"><tr><td colspan="7" class="empty-row">Завантаження...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="secPersonnel" class="table-container hidden">
+    <div class="table-actions">
+      <h3 style="color:#93c5fd;"><svg class="ico"><use href="#i-users"/></svg> Особовий склад (<span id="personnelTotalCount">0</span>)</h3>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <input type="text" id="personnelSearch" placeholder="Пошук: ПІБ, ВОС, статус..." oninput="renderPersonnel()" style="width:240px; height:36px;">
+        <select id="personnelUnitFilter" onchange="renderPersonnel()" style="width:auto; height:36px;">
+          <option value="">Усі відділення</option>
+          <option value="Взвод безпілотних систем батальйону забезпечення">Взвод БС батальйону забезпечення</option>
+          <option value="Відділення наземних безпілотних роботизованих комплексів">Відділення НБРК</option>
+          <option value="Відділення безпілотних авіаційних комплексів">Відділення БАК</option>
+        </select>
+        <button type="button" class="btn-small btn-import mod-col hidden" onclick="toggleImportPanel('personnelImportPanel')"><svg class="ico ico-sm"><use href="#i-upload"/></svg> Імпорт</button>
+        <button type="button" class="btn-small btn-export" onclick="exportPersonnelToExcel()"><svg class="ico ico-sm"><use href="#i-download"/></svg> Excel</button>
+      </div>
+    </div>
+
+    <div id="personnelImportPanel" class="panel-dashed hidden" style="border-color:rgba(59,130,246,0.45);">
+      <div class="panel-title" style="color:#93c5fd;"><svg class="ico ico-sm"><use href="#i-upload"/></svg> Масовий імпорт особового складу (.xlsx / .csv / .tsv або вставка з Excel)</div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+        <input type="file" id="personnelImportFile" accept=".xlsx,.xls,.csv,.tsv,.txt" onchange="handlePersonnelFile(this)" style="max-width:340px;">
+        <select id="personnelImportDefaultUnit" style="width:auto; height:36px;">
+          <option value="Взвод безпілотних систем батальйону забезпечення">Відділення за замовчуванням: Взвод БС</option>
+          <option value="Відділення наземних безпілотних роботизованих комплексів">Відділення за замовчуванням: НБРК</option>
+          <option value="Відділення безпілотних авіаційних комплексів">Відділення за замовчуванням: БАК</option>
+        </select>
+        <label style="display:inline-flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
+          <input type="checkbox" id="importVacantRows" checked style="width:auto; height:auto;"> Імпортувати вакантні посади
+        </label>
+        <button type="button" class="btn-small btn-import" onclick="runPersonnelImport()"><svg class="ico ico-sm"><use href="#i-upload"/></svg> Імпортувати рядки</button>
+      </div>
+      <textarea id="personnelImportText" placeholder="Формат (через Tab або ;): Кат. | Звання, ПІБ та № | Статус | Посада | Код | ВОС | Розряд | Звання за посадою&#10;моб.	старшого солдата ЗОЛОТОВА Станіслава Володимировича (Г-192170),	ОТУ&quot;ДОНЕЦЬК&quot;	оператора БпЛА	ВзБС	217671П	4	Солдат"></textarea>
+      <div id="personnelImportStatus" class="hint-text"></div>
+    </div>
+
+    <div id="personnelAddPanel" class="panel-dashed mod-col hidden">
+      <div class="panel-title"><svg class="ico ico-sm"><use href="#i-plus"/></svg> Додати запис особового складу</div>
+      <div class="grid-4">
+        <div>
+          <label>Відділення / Підрозділ *</label>
+          <select id="pUnit">
+            <option value="Взвод безпілотних систем батальйону забезпечення">Взвод безпілотних систем батальйону забезпечення</option>
+            <option value="Відділення наземних безпілотних роботизованих комплексів">Відділення наземних безпілотних роботизованих комплексів</option>
+            <option value="Відділення безпілотних авіаційних комплексів">Відділення безпілотних авіаційних комплексів</option>
+          </select>
+        </div>
+        <div>
+          <label>Категорія</label>
+          <select id="pCategory">
+            <option value="моб.">моб.</option>
+            <option value="кадр.">кадр.</option>
+            <option value="серж.">серж.</option>
+            <option value="контр.">контр.</option>
+          </select>
+        </div>
+        <div>
+          <label>Звання, ПІБ та № (Г-... / РНОКПП) *</label>
+          <input type="text" id="pPerson" placeholder="сержанта ОЛІЙНИКА Віктора Івановича (Г-037572)">
+        </div>
+        <div>
+          <label>Статус / Перебування *</label>
+          <input type="text" id="pStatus" list="pStatusList" placeholder='В/Ч, ОТУ"ДОНЕЦЬК", ХВОРИЙ...'>
+          <datalist id="pStatusList">
+            <option value="В/Ч">
+            <option value='ОТУ"ДОНЕЦЬК"'>
+            <option value="ВІДРЯДЖЕННЯ">
+            <option value="ХВОРИЙ">
+            <option value="ВІДПУСТКА">
+            <option value="ВАКАНСІЯ">
+          </datalist>
+        </div>
+        <div class="span-2">
+          <label>Посада *</label>
+          <input type="text" id="pPosition" placeholder="командира взводу безпілотних систем...">
+        </div>
+        <div>
+          <label>Підрозділ (код)</label>
+          <input type="text" id="pCode" value="ВзБС">
+        </div>
+        <div>
+          <label>ВОС</label>
+          <input type="text" id="pVos" placeholder="216975П">
+        </div>
+        <div>
+          <label>Тариф / Розряд</label>
+          <input type="text" id="pGrade" placeholder="7/5 або 12">
+        </div>
+        <div>
+          <label>Звання за посадою</label>
+          <input type="text" id="pPostRank" placeholder="Старший сержант">
+        </div>
+      </div>
+      <button type="button" class="btn-add" id="btnAddPersonnel" onclick="addPersonnel()"><svg class="ico"><use href="#i-plus"/></svg> Зберегти в особовий склад</button>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>№</th>
+            <th>Відділення</th>
+            <th>Кат.</th>
+            <th>Звання, ПІБ та №</th>
+            <th>Статус</th>
+            <th>Посада</th>
+            <th>Код</th>
+            <th>ВОС</th>
+            <th>Розряд</th>
+            <th>Звання за посадою</th>
+            <th>Видалити</th>
+          </tr>
+        </thead>
+        <tbody id="personnelBody"><tr><td colspan="11" class="empty-row">Завантаження...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer style="text-align:center; padding:16px 10px 6px; margin-top:10px; border-top:1px solid var(--line); color:var(--ink-3); font-size:12px;">
+    Розробка та впровадження системи: <strong style="color:var(--ink-2);">Віктор Олійник</strong>
+  </footer>
+</div>
+
+<div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div class="modal-icon" id="confirmModalIcon">
+        <svg class="ico ico-lg"><use href="#i-refresh"/></svg>
+      </div>
+      <div>
+        <div class="modal-title" id="confirmModalTitle">Підтвердження зміни стану</div>
+        <div class="modal-sub" id="confirmModalSub">Перевірте дані перед оновленням у базі</div>
+      </div>
+    </div>
+
+    <div class="modal-body">
+      <div class="modal-row">
+        <span>Борт / Серійний №</span>
+        <strong class="mono" id="confirmSerial">—</strong>
+      </div>
+      <div class="modal-row">
+        <span>Перехід статусу</span>
+        <div class="modal-transition">
+          <span class="badge" id="confirmFromBadge">—</span>
+          <span class="modal-arrow">→</span>
+          <span class="badge" id="confirmToBadge">—</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button type="button" class="btn-modal-cancel" id="confirmCancelBtn">Скасувати</button>
+      <button type="button" class="btn-modal-ok" id="confirmOkBtn">Підтвердити</button>
+    </div>
+  </div>
+</div>
+
+<div id="statusEditModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="statusEditTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div class="modal-icon" id="statusEditIcon">
+        <svg class="ico ico-lg"><use href="#i-refresh"/></svg>
+      </div>
+      <div>
+        <div class="modal-title" id="statusEditTitle">Підтвердження зміни статусу</div>
+        <div class="modal-sub" id="statusEditSub">Оберіть статус перебування або введіть свій</div>
+      </div>
+    </div>
+
+    <div class="modal-body">
+      <div class="modal-row">
+        <span>Особовий склад</span>
+        <strong id="statusEditPerson" style="text-align:right; max-width:250px;">—</strong>
+      </div>
+      <div class="modal-row">
+        <span>Перехід статусу</span>
+        <div class="modal-transition">
+          <span class="badge" id="statusEditFromBadge">—</span>
+          <span class="modal-arrow">→</span>
+          <span class="badge" id="statusEditToBadge">—</span>
+        </div>
+      </div>
+      <div style="margin-top:4px;">
+        <label for="statusEditSelect">Новий статус</label>
+        <select id="statusEditSelect" style="height:38px;">
+          <option value="В/Ч">В/Ч</option>
+          <option value='ОТУ"ДОНЕЦЬК"'>ОТУ"ДОНЕЦЬК"</option>
+          <option value="ВІДРЯДЖЕННЯ">ВІДРЯДЖЕННЯ</option>
+          <option value="ХВОРИЙ">ХВОРИЙ</option>
+          <option value="ВІДПУСТКА">ВІДПУСТКА</option>
+          <option value="ВАКАНСІЯ">ВАКАНСІЯ</option>
+          <option value="__CUSTOM__">Інше (ввести вручну)...</option>
+        </select>
+        <input type="text" id="statusEditCustomInput" class="hidden" style="margin-top:8px; height:38px;" placeholder="Введіть статус / місце перебування">
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button type="button" class="btn-modal-cancel" id="statusEditCancelBtn">Скасувати</button>
+      <button type="button" class="btn-modal-ok" id="statusEditOkBtn">Зберегти</button>
+    </div>
+  </div>
+</div>
+
+<div id="vacancyAssignModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="vacancyAssignTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div class="modal-icon is-ready">
+        <svg class="ico ico-lg"><use href="#i-plus"/></svg>
+      </div>
+      <div>
+        <div class="modal-title" id="vacancyAssignTitle">Призначення на вакантну посаду</div>
+        <div class="modal-sub" id="vacancyAssignPosition">—</div>
+      </div>
+    </div>
+
+    <div class="modal-body">
+      <div class="modal-row">
+        <span>Відділення</span>
+        <strong id="vacancyAssignUnit" style="text-align:right; max-width:250px;">—</strong>
+      </div>
+      <div>
+        <label for="vacancyCategorySelect">Категорія *</label>
+        <select id="vacancyCategorySelect" style="height:38px;">
+          <option value="моб.">моб.</option>
+          <option value="кадр.">кадр.</option>
+          <option value="серж.">серж.</option>
+          <option value="контр.">контр.</option>
+        </select>
+      </div>
+      <div>
+        <label for="vacancyPersonInput">Звання, ПІБ та № (Г-... / РНОКПП) *</label>
+        <input type="text" id="vacancyPersonInput" style="height:38px;" placeholder="солдата ІВАНОВА Івана Івановича (Г-123456)">
+      </div>
+      <div>
+        <label for="vacancyStatusSelect">Статус перебування *</label>
+        <select id="vacancyStatusSelect" style="height:38px;">
+          <option value="В/Ч">В/Ч</option>
+          <option value='ОТУ"ДОНЕЦЬК"'>ОТУ"ДОНЕЦЬК"</option>
+          <option value="ВІДРЯДЖЕННЯ">ВІДРЯДЖЕННЯ</option>
+          <option value="ХВОРИЙ">ХВОРИЙ</option>
+          <option value="ВІДПУСТКА">ВІДПУСТКА</option>
+          <option value="__CUSTOM__">Інше (ввести вручну)...</option>
+        </select>
+        <input type="text" id="vacancyStatusCustomInput" class="hidden" style="margin-top:8px; height:38px;" placeholder="Введіть статус / місце перебування">
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button type="button" class="btn-modal-cancel" id="vacancyCancelBtn">Скасувати</button>
+      <button type="button" class="btn-modal-ok" id="vacancyOkBtn">Призначити</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  const host = ["www", "gstatic", "com"].join(".");
+  const base = "https://" + host + "/firebasejs/10.12.2/";
+  const { initializeApp } = await import(base + "firebase-app.js");
+  const { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } = await import(base + "firebase-auth.js");
+  const { getFirestore, collection, doc, setDoc, getDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy } = await import(base + "firebase-firestore.js");
+  const { getStorage, ref, uploadBytes, getDownloadURL } = await import(base + "firebase-storage.js");
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyC-ceQHvdLKhQk5YEDl5gXd1RRPMsQj81M",
+    authDomain: ["bplabz-ceeb8", "firebaseapp", "com"].join("."),
+    projectId: "bplabz-ceeb8",
+    storageBucket: "bplabz-ceeb8.firebasestorage.app",
+    messagingSenderId: "198001101967",
+    appId: "1:198001101967:web:6bb67e249f3e9a24ecf4fa",
+    measurementId: "G-M87SBLXG3H"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const storage = getStorage(app);
+
+  const INVITE_CODES = {
+    "VAMPIRE2026": { role: "pilot", uav: "vampire" },
+    "VAMPMOD2026": { role: "moderator", uav: "vampire" },
+    "VYRIY2026":   { role: "pilot", uav: "vyriy" },
+    "VYRMOD2026":  { role: "moderator", uav: "vyriy" },
+    "ALLMOD2026":  { role: "moderator", uav: "all" },
+    "ADMIN2026":   { role: "admin", uav: "all" }
+  };
+
+  const iconSvg = (name, cls = "ico") => '<svg class="' + cls + '"><use href="#i-' + name + '"/></svg>';
+
+  const UAV_CONFIGS = {
+    vampire: {
+      icon: "drone",
+      title: "Система обліку БпЛА «ВАМПІР»",
+      reportTitle: "Рапорт втрати БпЛА «ВАМПІР»",
+      stockTitle: "Наявні борти «ВАМПІР»",
+      techLabel: "Тип / Конфігурація антени",
+      batteries: ["Solid state 66 000 mAh - 2 шт.", "Solid state 66 000 mAh - 4 шт.", "Solid state 80 000 mAh - 2 шт.", "Solid state 80 000 mAh - 4 шт."],
+      techSpecs: ["Кватро-модуль захищеного GNSS приймача - 1 шт."],
+      missions: ["Ураження цілі (скид)", "Логістика / Доставка", "Мінування"],
+      reasons: ["Робота ворожого РЕБ", "Вогневе ураження (FPV)", "Технічна несправність", "Складні метеоумови", "Помилка пілотування / Перешкода"],
+      statuses: ["Втрачено через подавлення", "Борт знищено", "Борт втрачено з БК/вантажем", "Борт втрачено після завершення доставки", "Борт евакуйовано (потребує ремонту)"]
+    },
+    vyriy: {
+      icon: "bolt",
+      title: "Система обліку FPV «Вирій 15 Pro (Starlink)»",
+      reportTitle: "Рапорт втрати FPV «Вирій 15 Pro (Starlink)»",
+      stockTitle: "Наявні борти «Вирій 15 Pro (Starlink)»",
+      techLabel: "Канал керування / Відео",
+      batteries: ["30 000 mAh", "40 000 mAh"],
+      techSpecs: ["Starlink (IP-модем) + ELRS резерв", "Starlink прямий канал + Цифрове відео", "ELRS 915/750 MHz + Аналог 1.2/5.8 GHz"],
+      missions: ["Ураження цілі (камікадзе)", "Ураження цілі (скид)", "Логістика / Доставка", "Ретрансляція / Розвідка"],
+      reasons: ["Робота ворожого РЕБ / Глушіння Starlink", "Вогневе ураження (стрілецька / FPV)", "Технічна несправність (мотор / ESC / зв'язок)", "Складні метеоумови", "Помилка пілотування / Перешкода"],
+      statuses: ["Ціль уражено (штатна витрата)", "Втрачено через подавлення / втрату зв'язку", "Борт знищено вогнем противника", "Борт втрачено з БЧ/вантажем", "Борт евакуйовано (потребує ремонту)"]
     }
+  };
 
-    (function initSnow() {
-      const canvas = $("snowCanvas");
-      if (!canvas) return;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
+  const SECTION_HEADERS = new Set([
+    "Взвод безпілотних систем батальйону забезпечення",
+    "Відділення наземних безпілотних роботизованих комплексів",
+    "Відділення безпілотних авіаційних комплексів"
+  ]);
 
-      let width = 0;
-      let height = 0;
-      const flakes = Array.from({ length: 36 }, () => ({
-        x: Math.random(),
-        y: Math.random(),
-        r: 1 + Math.random() * 2,
-        v: 0.0006 + Math.random() * 0.0012,
-        drift: (Math.random() - 0.5) * 0.0006
-      }));
+  const PERSONNEL_STATUS_PRESETS = ["В/Ч", 'ОТУ"ДОНЕЦЬК"', "ВІДРЯДЖЕННЯ", "ХВОРИЙ", "ВІДПУСТКА", "ВАКАНСІЯ"];
 
-      const resize = () => {
-        width = canvas.width = window.innerWidth;
-        height = canvas.height = window.innerHeight;
-      };
-      resize();
-      window.addEventListener("resize", resize);
+  let currentUserProfile = null;
+  let allStock = [], allLosses = [], allNeeds = [], globalUsers = [], allWeapons = [], allPersonnel = [];
+  let parsedPersonnelRows = [], parsedWeaponRows = [];
+  let activeUav = "vampire";
 
-      const tickSnow = () => {
-        ctx.clearRect(0, 0, width, height);
-        ctx.fillStyle = "rgba(226, 232, 240, 0.35)";
-        for (const f of flakes) {
-          f.y += f.v;
-          f.x += f.drift;
-          if (f.y > 1) {
-            f.y = -0.02;
-            f.x = Math.random();
-          }
-          if (f.x > 1) f.x = 0;
-          if (f.x < 0) f.x = 1;
-          ctx.beginPath();
-          ctx.arc(f.x * width, f.y * height, f.r, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        requestAnimationFrame(tickSnow);
-      };
-      requestAnimationFrame(tickSnow);
-    })();
-
-    (function initAuthUi() {
-      const tabLogin = $("tabLogin");
-      const tabRegister = $("tabRegister");
-      const authSubmitBtn = $("authSubmitBtn");
-      const authForm = $("authForm");
-      const authError = $("authError");
-      const demoPreviewBtn = $("demoPreviewBtn");
-      const logoutBtn = $("logoutBtn");
-      const envBadge = $("envBadge");
-      const desktopBadge = $("desktopBadge");
-
-      const desk = window.platoonDesktop;
-      if (desk && desk.isDesktop) {
-        if (envBadge) envBadge.textContent = "ELECTRON DESKTOP";
-        if (desktopBadge) desktopBadge.classList.remove("hidden");
+  const desktopBridge = window.platoonDesktop;
+  if (desktopBridge && desktopBridge.isDesktop && typeof desktopBridge.onUpdateStatus === "function") {
+    const banner = document.getElementById("desktopUpdateBanner");
+    const textEl = document.getElementById("desktopUpdateText");
+    const btnEl = document.getElementById("desktopUpdateBtn");
+    desktopBridge.onUpdateStatus((payload) => {
+      if (!payload || !banner) return;
+      if (payload.state === "available") {
+        textEl.textContent = "Завантажується оновлення" + (payload.version ? " v" + payload.version : "") + "...";
+        btnEl.classList.add("hidden");
+        banner.classList.remove("hidden");
+      } else if (payload.state === "downloaded") {
+        textEl.textContent = "Оновлення завантажено. Перезапустіть додаток для застосування.";
+        btnEl.classList.remove("hidden");
+        btnEl.onclick = () => desktopBridge.installUpdate();
+        banner.classList.remove("hidden");
       }
+    });
+  }
 
-      let mode = "login";
-      const setMode = (nextMode) => {
-        mode = nextMode;
-        if (mode === "login") {
-          tabLogin.className = "py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white transition";
-          tabRegister.className = "py-2 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition";
-          authSubmitBtn.textContent = "Увійти";
-        } else {
-          tabRegister.className = "py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white transition";
-          tabLogin.className = "py-2 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition";
-          authSubmitBtn.textContent = "Зареєструватися";
-        }
-        authError.classList.add("hidden");
-      };
+  function canAccessStaffTabs() {
+    if (!currentUserProfile) return false;
+    return currentUserProfile.role === "admin" || (currentUserProfile.role === "moderator" && currentUserProfile.uav === "all");
+  }
 
-      tabLogin.addEventListener("click", () => setMode("login"));
-      tabRegister.addEventListener("click", () => setMode("register"));
+  function fillSelectOptions(id, list) {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = list.map(v => '<option value="' + v + '">' + v + '</option>').join("");
+  }
 
-      const enterDemoApp = (emailText) => {
-        $("authScreen").classList.add("hidden");
-        $("appShell").classList.remove("hidden");
-        $("userMeta").textContent = `${emailText || "operator@unit.ua"} · RBAC`;
-        $("kpiUav").textContent = "6";
-        $("kpiWeapons").textContent = "14";
-        $("kpiCrew").textContent = "12";
-        const sampleLogs = [
-          {
-            action: "Статус БпЛА",
-            target: { boardId: "VYRIY_15_PRO #090942" },
-            actor: { email: emailText || "operator@unit.ua" },
-            details: { status: "ok", notes: "АКБ - 2 шт." }
-          },
-          {
-            action: "WEAPON_CREATE",
-            target: { serial: "SN-44910" },
-            actor: { email: emailText || "operator@unit.ua" },
-            details: { model: "Mavic 3T", status: "ok" }
-          }
-        ];
-        window.renderActivityList($("activityFeed"), sampleLogs);
-        window.renderActivityList($("myActionsFeed"), sampleLogs.slice(0, 1));
-        showToast("Відкрито інтерфейс системи обліку");
-      };
+  function applyUavProfile(uav) {
+    activeUav = uav === "vyriy" ? "vyriy" : "vampire";
+    const cfg = UAV_CONFIGS[activeUav];
+    const pos = (currentUserProfile && currentUserProfile.position) ? currentUserProfile.position : 'СЗМ "КАКТУС"';
+    document.getElementById("brandIcon").innerHTML = iconSvg(cfg.icon, "ico ico-lg");
+    document.getElementById("brandTitle").innerText = cfg.title;
+    document.getElementById("brandSub").innerText = "Оперативний контроль бортового парку та фіксація втрат • " + pos;
+    document.getElementById("reportHeaderTitle").innerHTML = iconSvg("alert", "ico ico-lg") + " " + cfg.reportTitle;
+    document.getElementById("techSpecLabel").innerText = cfg.techLabel;
+    document.getElementById("thTechSpec").innerText = cfg.techLabel;
+    document.getElementById("unit").value = pos;
+    document.getElementById("needUnit").value = pos;
+    fillSelectOptions("newBattery", cfg.batteries);
+    fillSelectOptions("batteryType", cfg.batteries);
+    fillSelectOptions("techSpec", cfg.techSpecs);
+    fillSelectOptions("mission", cfg.missions);
+    fillSelectOptions("reason", cfg.reasons);
+    fillSelectOptions("status", cfg.statuses);
+    document.getElementById("swVampire").className = "tab-btn" + (activeUav === "vampire" ? " active" : "");
+    document.getElementById("swVyriy").className = "tab-btn" + (activeUav === "vyriy" ? " active" : "");
+    renderStock(); renderTable(); renderNeeds(); renderStats();
+  }
 
-      authForm.addEventListener("submit", (e) => {
-        e.preventDefault();
-        const email = $("authEmail").value.trim();
-        const pass = $("authPassword").value;
-        if (!email || pass.length < 4) {
-          authError.textContent = "Перевірте коректність Email та пароля.";
-          authError.classList.remove("hidden");
-          return;
-        }
-        enterDemoApp(email);
-      });
+  window.selectActiveUav = (uav) => { sessionStorage.setItem("active_uav", uav); applyUavProfile(uav); };
+  window.toggleCustomPos = () => { const val = document.getElementById("regPosition").value; document.getElementById("regCustomPos").classList.toggle("hidden", val !== "CUSTOM"); };
+  window.toggleImportPanel = (id) => { const el = document.getElementById(id); if (el) el.classList.toggle("hidden"); };
 
-      demoPreviewBtn.addEventListener("click", () => enterDemoApp("demo@unit.ua"));
-      logoutBtn.addEventListener("click", () => {
-        $("appShell").classList.add("hidden");
-        $("authScreen").classList.remove("hidden");
-      });
-    })();
-
-    (function initDesktopUpdater() {
-      const desk = window.platoonDesktop;
-      const banner = $("updateBanner");
-      const titleEl = $("updateTitle");
-      const subEl = $("updateSub");
-      const progressWrap = $("updateProgressWrap");
-      const progressBar = $("updateProgressBar");
-      const actionBtn = $("updateActionBtn");
-      const dismissBtn = $("updateDismissBtn");
-      const checkBtn = $("checkUpdateBtn");
-
-      if (!banner || !titleEl || !subEl || !actionBtn || !dismissBtn) return;
-
-      let currentState = "idle";
-
-      const setProgress = (pct) => {
-        if (!progressWrap || !progressBar) return;
-        const safePct = Math.max(0, Math.min(100, Number(pct) || 0));
-        progressWrap.classList.remove("hidden");
-        progressBar.style.width = `${safePct}%`;
-      };
-
-      const hideProgress = () => {
-        if (!progressWrap || !progressBar) return;
-        progressWrap.classList.add("hidden");
-        progressBar.style.width = "0%";
-      };
-
-      dismissBtn.addEventListener("click", () => {
-        banner.classList.add("hidden");
-      });
-
-      if (checkBtn) {
-        checkBtn.addEventListener("click", async () => {
-          if (!desk || !desk.updater) {
-            showToast("Автооновлення доступне лише у зібраному Electron .exe", "error");
-            return;
-          }
-          try {
-            currentState = "checking";
-            titleEl.textContent = "Перевірка оновлень...";
-            subEl.textContent = "Звернення до сервера релізів...";
-            actionBtn.disabled = true;
-            actionBtn.textContent = "Перевірка...";
-            hideProgress();
-            banner.classList.remove("hidden");
-            await desk.updater.check();
-          } catch (_err) {
-            showToast("Не вдалося перевірити оновлення", "error");
-          }
-        });
+  window.switchTab = (tab) => {
+    ["report", "needs", "stock", "journal", "stats", "users", "weapons", "personnel"].forEach(t => {
+      const cap = t.charAt(0).toUpperCase() + t.slice(1);
+      const sec = document.getElementById("sec" + cap);
+      if (sec) sec.classList.toggle("hidden", tab !== t);
+      const btn = document.getElementById("tabBtn" + cap);
+      if (btn && !["users", "weapons", "personnel"].includes(t)) {
+        btn.className = "tab-btn" + (tab === t ? (t === "report" ? " active-red" : " active") : "");
       }
+    });
+    const role = currentUserProfile ? currentUserProfile.role : "pilot";
+    const uBtn = document.getElementById("tabBtnUsers");
+    if (uBtn) uBtn.className = "tab-btn admin-only-del" + (role === "admin" ? "" : " hidden") + (tab === "users" ? " active" : "");
+    const canStaff = canAccessStaffTabs();
+    const wBtn = document.getElementById("tabBtnWeapons");
+    if (wBtn) wBtn.className = "tab-btn" + (canStaff ? "" : " hidden") + (tab === "weapons" ? " active" : "");
+    const pBtn = document.getElementById("tabBtnPersonnel");
+    if (pBtn) pBtn.className = "tab-btn" + (canStaff ? "" : " hidden") + (tab === "personnel" ? " active" : "");
+  };
 
-      if (!desk || !desk.updater) return;
+  window.switchAuthMode = (mode) => {
+    const isLogin = mode === "login";
+    document.getElementById("loginBox").classList.toggle("hidden", !isLogin);
+    document.getElementById("regBox").classList.toggle("hidden", isLogin);
+    document.getElementById("authTabLogin").className = "tab-btn" + (isLogin ? " active" : "");
+    document.getElementById("authTabReg").className = "tab-btn" + (!isLogin ? " active" : "");
+    document.getElementById("authErr").innerText = "";
+  };
 
-      actionBtn.addEventListener("click", async () => {
-        try {
-          if (currentState === "available") {
-            currentState = "downloading";
-            actionBtn.disabled = true;
-            actionBtn.textContent = "0%";
-            setProgress(0);
-            await desk.updater.download();
-          } else if (currentState === "downloaded") {
-            actionBtn.disabled = true;
-            actionBtn.textContent = "Перезапуск...";
-            desk.updater.install();
-          } else if (currentState === "error") {
-            currentState = "checking";
-            actionBtn.disabled = true;
-            actionBtn.textContent = "Перевірка...";
-            hideProgress();
-            await desk.updater.check();
-          }
-        } catch (_err) {
-          currentState = "error";
-          titleEl.textContent = "Помилка оновлення";
-          subEl.textContent = "Не вдалося виконати дію. Спробуйте ще раз.";
-          actionBtn.disabled = false;
-          actionBtn.textContent = "Повторити";
-        }
-      });
+  const loginToEmail = (login) => login.trim().toLowerCase() + "@bplabz.local";
 
-      desk.updater.onStatus((payload) => {
-        if (!payload || !payload.state) return;
-        currentState = payload.state;
-
-        if (payload.state === "available") {
-          hideProgress();
-          titleEl.textContent = `Доступна версія v${payload.version || ""}`;
-          subEl.textContent = "Натисніть «Оновити», щоб завантажити інсталятор.";
-          actionBtn.disabled = false;
-          actionBtn.textContent = "Оновити";
-          banner.classList.remove("hidden");
-        } else if (payload.state === "downloading") {
-          const pct = Math.max(0, Math.min(100, Number(payload.percent) || 0));
-          setProgress(pct);
-          titleEl.textContent = "Завантаження оновлення...";
-          subEl.textContent = `Прогрес: ${pct}%`;
-          actionBtn.disabled = true;
-          actionBtn.textContent = `${pct}%`;
-          banner.classList.remove("hidden");
-        } else if (payload.state === "downloaded") {
-          setProgress(100);
-          titleEl.textContent = `Оновлення v${payload.version || ""} готове`;
-          subEl.textContent = "Натисніть «Встановити», щоб перезапустити програму.";
-          actionBtn.disabled = false;
-          actionBtn.textContent = "Встановити";
-          banner.classList.remove("hidden");
-        } else if (payload.state === "error") {
-          hideProgress();
-          titleEl.textContent = "Помилка оновлення";
-          subEl.textContent = payload.message || "Не вдалося перевірити оновлення.";
-          actionBtn.disabled = false;
-          actionBtn.textContent = "Повторити";
-          banner.classList.remove("hidden");
-        } else if (payload.state === "latest") {
-          hideProgress();
-          banner.classList.add("hidden");
-          showToast("Встановлено актуальну версію програми");
-        }
-      });
-    })();
-
-    function formatLogEntry(entry) {
-      if (!entry || typeof entry !== "object") {
-        return { target: "—", actor: "—", details: String(entry ?? "—") };
-      }
-
-      const escapeHtml = (str) =>
-        String(str)
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;")
-          .replace(/'/g, "&#39;");
-
-      const pickText = (val) => {
-        if (val == null) return "";
-        if (typeof val === "string" || typeof val === "number" || typeof val === "boolean") {
-          return String(val);
-        }
-        if (typeof val === "object") {
-          return (
-            val.name ||
-            val.email ||
-            val.boardId ||
-            val.serial ||
-            val.label ||
-            val.message ||
-            ""
-          );
-        }
-        return "";
-      };
-
-      const target =
-        pickText(entry.target) ||
-        pickText(entry.boardId) ||
-        pickText(entry.serial) ||
-        pickText(entry.object) ||
-        "—";
-
-      const actor =
-        pickText(entry.actor) ||
-        pickText(entry.actorEmail) ||
-        pickText(entry.operator) ||
-        entry.actorUid ||
-        "—";
-
-      const rawDetails = entry.details ?? entry.meta ?? entry.payload ?? entry.changes ?? "";
-      let details = "—";
-
-      try {
-        if (typeof rawDetails === "string") {
-          details = rawDetails.trim() || "—";
-        } else if (rawDetails && typeof rawDetails === "object") {
-          const pairs = Object.entries(rawDetails)
-            .filter(([, v]) => v !== undefined && v !== null && v !== "")
-            .map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : String(v)}`);
-          details = pairs.length ? pairs.join(" · ") : JSON.stringify(rawDetails);
-        }
-      } catch (_err) {
-        details = "Не вдалося розпарсити деталі";
-      }
-
-      return {
-        target: escapeHtml(target),
-        actor: escapeHtml(actor),
-        details: escapeHtml(details)
-      };
+  window.unlockApp = async () => {
+    const login = document.getElementById("appLoginInput").value.trim().toLowerCase();
+    const pass = document.getElementById("appPassInput").value.trim();
+    const err = document.getElementById("authErr");
+    const btn = document.getElementById("btnLoginSubmit");
+    if (!login || !pass) { err.innerText = "Введіть логін та пароль"; return; }
+    btn.disabled = true; btn.innerText = "Вхід..."; err.innerText = "";
+    try {
+      await signInWithEmailAndPassword(auth, loginToEmail(login), pass);
+    } catch (e) {
+      err.style.color = "#fca5a5"; err.innerText = "Невірний логін або пароль"; document.getElementById("appPassInput").value = "";
+    } finally {
+      btn.disabled = false; btn.innerText = "Увійти в систему";
     }
+  };
 
-    function renderActivityList(container, logs) {
-      if (!container) return;
-      const list = Array.isArray(logs) ? logs : [];
-      if (!list.length) {
-        container.innerHTML = '<div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 text-xs text-slate-400">Дій ще немає.</div>';
-        return;
-      }
-
-      const escapeAction = (val) =>
-        String(val ?? "Дія")
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;");
-
-      container.innerHTML = list
-        .map((entry) => {
-          const { target, actor, details } = formatLogEntry(entry);
-          const action = escapeAction(entry && entry.action ? entry.action : "Дія");
-          const meta = [target !== "—" ? target : "", actor !== "—" ? actor : ""]
-            .filter(Boolean)
-            .join(" · ");
-          return `<div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 text-xs text-slate-200 flex flex-col gap-1">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-semibold text-amber-200">${action}</span>
-              <span class="text-slate-400 truncate">${meta || "—"}</span>
-            </div>
-            <div class="text-slate-300 break-words">${details}</div>
-          </div>`;
-        })
-        .join("");
+  window.registerNewUser = async () => {
+    const login = document.getElementById("regLogin").value.trim().toLowerCase();
+    const callsign = document.getElementById("regCallsign").value.trim();
+    const pass = document.getElementById("regPass").value.trim();
+    const inviteCode = document.getElementById("regCode").value.trim();
+    const posSel = document.getElementById("regPosition").value;
+    const position = posSel === "CUSTOM" ? document.getElementById("regCustomPos").value.trim() : posSel;
+    const err = document.getElementById("authErr");
+    const btn = document.getElementById("btnRegSubmit");
+    if (!login || !callsign || !pass || !inviteCode || !position) { err.style.color = "#fca5a5"; err.innerText = "Заповніть усі поля реєстрації"; return; }
+    if (pass.length < 6) { err.style.color = "#fca5a5"; err.innerText = "Пароль має містити мінімум 6 символів"; return; }
+    const invite = INVITE_CODES[inviteCode];
+    if (!invite) { err.style.color = "#fca5a5"; err.innerText = "Невірний код доступу"; return; }
+    btn.disabled = true; btn.innerText = "Створення акаунту..."; err.innerText = "";
+    try {
+      const cred = await createUserWithEmailAndPassword(auth, loginToEmail(login), pass);
+      await setDoc(doc(db, "users", cred.user.uid), { login, callsign, position, role: invite.role, uav: invite.uav, createdAt: Date.now() });
+    } catch (e) {
+      err.style.color = "#fca5a5"; err.innerText = e.code === "auth/email-already-in-use" ? "Цей логін вже зайнятий" : "Помилка: " + e.message;
+    } finally {
+      btn.disabled = false; btn.innerText = "Зареєструватися";
     }
+  };
 
-    window.formatLogEntry = formatLogEntry;
-    window.renderActivityList = renderActivityList;
-  </script>
+  window.lockApp = async () => { await signOut(auth); sessionStorage.removeItem("active_uav"); };
+
+  let unsubStock = null, unsubLosses = null, unsubNeeds = null, unsubUsers = null, unsubWeapons = null, unsubPersonnel = null;
+  function startRealtimeListeners() {
+    if (unsubStock) unsubStock();
+    unsubStock = onSnapshot(query(collection(db, "stock"), orderBy("createdAt", "desc")), snap => { allStock = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderStock(); renderStats(); });
+    if (unsubLosses) unsubLosses();
+    unsubLosses = onSnapshot(query(collection(db, "losses"), orderBy("createdAt", "desc")), snap => { allLosses = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderTable(); renderStats(); });
+    if (unsubNeeds) unsubNeeds();
+    unsubNeeds = onSnapshot(query(collection(db, "needs"), orderBy("createdAt", "desc")), snap => { allNeeds = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderNeeds(); });
+    if (unsubUsers) unsubUsers();
+    unsubUsers = onSnapshot(query(collection(db, "users"), orderBy("createdAt", "asc")), snap => { globalUsers = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderUsers(); });
+    if (unsubWeapons) unsubWeapons();
+    if (unsubPersonnel) unsubPersonnel();
+    if (canAccessStaffTabs()) {
+      unsubWeapons = onSnapshot(query(collection(db, "weapons"), orderBy("createdAt", "desc")), snap => { allWeapons = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderWeapons(); });
+      unsubPersonnel = onSnapshot(query(collection(db, "personnel"), orderBy("createdAt", "asc")), snap => { allPersonnel = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderPersonnel(); });
+    }
+  }
+
+  onAuthStateChanged(auth, async (user) => {
+    const authScreen = document.getElementById("authScreen");
+    const mainApp = document.getElementById("mainApp");
+    if (user) {
+      const snap = await getDoc(doc(db, "users", user.uid));
+      currentUserProfile = snap.exists() ? { id: user.uid, ...snap.data() } : { id: user.uid, login: user.email.split("@")[0], callsign: "Пілот", position: 'СЗМ "КАКТУС"', role: "pilot", uav: "vampire" };
+      authScreen.classList.add("hidden"); authScreen.style.display = "none";
+      mainApp.classList.remove("hidden"); mainApp.style.display = "block";
+      const crewSelect = document.getElementById("crew");
+      const callsign = currentUserProfile.callsign;
+      if (!Array.from(crewSelect.options).some(o => o.value === callsign)) {
+        const opt = document.createElement("option"); opt.value = callsign; opt.textContent = callsign; crewSelect.appendChild(opt);
+      }
+      crewSelect.value = callsign; crewSelect.classList.add("locked-field"); crewSelect.tabIndex = -1;
+      const isAll = currentUserProfile.uav === "all" || currentUserProfile.role === "admin";
+      document.getElementById("uavSwitcher").classList.toggle("hidden", !isAll);
+      const targetUav = isAll ? (sessionStorage.getItem("active_uav") || "vampire") : (currentUserProfile.uav || "vampire");
+      applyUavProfile(targetUav); updateAdminUI(); startRealtimeListeners();
+    } else {
+      currentUserProfile = null;
+      authScreen.classList.remove("hidden"); authScreen.style.display = "flex";
+      mainApp.classList.add("hidden"); mainApp.style.display = "none";
+    }
+  });
+
+  function formatDisplayDate(rawDate) {
+    if (!rawDate) return "—";
+    const parsed = new Date(rawDate);
+    if (isNaN(parsed.getTime())) return rawDate;
+    return parsed.toLocaleString("uk-UA", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  }
+
+  function formatUaDate(isoDate) {
+    if (!isoDate || !isoDate.includes("-")) return isoDate || "—";
+    const [y, m, d] = isoDate.split("-");
+    return d + "." + m + "." + y;
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function updateAdminUI() {
+    const role = currentUserProfile ? currentUserProfile.role : "pilot";
+    const canEdit = role === "moderator" || role === "admin";
+    const canDelete = role === "admin";
+    document.getElementById("adminAddPanel").classList.toggle("hidden", !canEdit);
+    document.querySelectorAll(".mod-col").forEach(el => el.classList.toggle("hidden", !canEdit));
+    document.querySelectorAll(".admin-only-del").forEach(el => el.classList.toggle("hidden", !canDelete));
+    const canStaff = canAccessStaffTabs();
+    const wBtn = document.getElementById("tabBtnWeapons");
+    if (wBtn) wBtn.classList.toggle("hidden", !canStaff);
+    const pBtn = document.getElementById("tabBtnPersonnel");
+    if (pBtn) pBtn.classList.toggle("hidden", !canStaff);
+    const badge = document.getElementById("userRoleBadge");
+    if (badge && currentUserProfile) {
+      badge.classList.remove("is-admin", "is-mod");
+      if (role === "admin") { badge.innerHTML = iconSvg("shield", "ico ico-sm") + ' <b>' + currentUserProfile.callsign + '</b> • Адміністратор'; badge.classList.add("is-admin"); }
+      else if (role === "moderator") { const modLabel = currentUserProfile.uav === "all" ? "Загальний модератор" : "Модератор"; badge.innerHTML = iconSvg("users", "ico ico-sm") + ' <b>' + currentUserProfile.callsign + '</b> • ' + modLabel; badge.classList.add("is-mod"); }
+      else { badge.innerHTML = iconSvg("user", "ico ico-sm") + ' <b>' + currentUserProfile.callsign + '</b> • Пілот'; }
+    }
+  }
+
+  function parseDelimitedRows(text) {
+    return text
+      .split(/\r?\n/)
+      .map(line => line.trim())
+      .filter(Boolean)
+      .map(line => {
+        const sep = line.includes("\t") ? "\t" : (line.includes(";") ? ";" : ",");
+        return line.split(sep).map(cell => cell.replace(/^"|"$/g, "").trim());
+      });
+  }
+
+  async function readMatrixFromFile(file) {
+    if (/\.xlsx?$/i.test(file.name)) {
+      if (!window.XLSX) throw new Error("Бібліотека XLSX не завантажилась");
+      const buf = await file.arrayBuffer();
+      const wb = window.XLSX.read(buf, { type: "array" });
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      return window.XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+    }
+    const text = await file.text();
+    return parseDelimitedRows(text);
+  }
+
+  function normalizeXlsxPersonnel(matrix, defaultUnit, includeVacant) {
+    let currentUnit = defaultUnit || "Взвод безпілотних систем батальйону забезпечення";
+    const result = [];
+    for (const row of matrix) {
+      const cells = (row || []).map(v => String(v ?? "").trim());
+      if (cells.every(c => !c)) continue;
+      const [c0 = "", c1 = "", c2 = "", c3 = "", c4 = "", c5 = "", c6 = "", c7 = ""] = cells;
+      if (SECTION_HEADERS.has(c1) && !c0 && !c2) {
+        currentUnit = c1;
+        continue;
+      }
+      const person = c1.replace(/\(\(/g, "(");
+      if (!person && !includeVacant) continue;
+      if (!person && !c3) continue;
+      result.push({
+        unit: currentUnit,
+        category: c0 || (person ? "—" : "вакансія"),
+        person: person || "ВАКАНСІЯ",
+        status: c2 || (person ? "В/Ч" : "ВАКАНСІЯ"),
+        position: c3 || "—",
+        code: c4 || "ВзБС",
+        vos: c5 || "—",
+        grade: c6 || "—",
+        postRank: c7 || "—"
+      });
+    }
+    return result;
+  }
+
+  function downloadExcelHtml(filename, headers, rows) {
+    let html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><style>table{border-collapse:collapse;font-family:Arial;}th,td{border:1px solid #000;padding:6px;}th{background:#d9d9d9;font-weight:bold;}</style></head><body><table><thead><tr>';
+    html += headers.map(h => '<th>' + h + '</th>').join("") + '</tr></thead><tbody>';
+    rows.forEach(vals => {
+      html += '<tr>' + vals.map(v => '<td>' + String(v || "").replace(/\n/g, "<br>") + '</td>').join("") + '</tr>';
+    });
+    html += '</tbody></table></body></html>';
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\uFEFF" + html], { type: "application/vnd.ms-excel;charset=utf-8;" }));
+    a.download = filename;
+    a.click();
+  }
+
+  function renderUsers() {
+    document.getElementById("tabUserCount").innerText = globalUsers.length;
+    document.getElementById("userTotalCount").innerText = globalUsers.length;
+    const tbody = document.getElementById("usersBody");
+    if (!globalUsers.length) { tbody.innerHTML = '<tr><td colspan="8" class="empty-row">Немає користувачів.</td></tr>'; return; }
+    const myId = currentUserProfile ? currentUserProfile.id : "";
+    const roleBadges = { admin: "badge-rep", moderator: "badge-done", pilot: "badge-ok" };
+    const roleLabels = { admin: "Адмін", moderator: "Модератор", pilot: "Пілот" };
+    tbody.innerHTML = globalUsers.map((u, i) => {
+      const isSelf = u.id === myId;
+      const dis = isSelf ? "disabled" : "";
+      const selStyle = "height:32px; padding:0 6px; font-size:12px; width:auto;";
+      const modTitle = (u.role === "moderator" && u.uav === "all") ? "Заг. модератор" : (roleLabels[u.role] || "Пілот");
+      const u1 = u.uav === "vampire" ? "selected" : "";
+      const u2 = u.uav === "vyriy" ? "selected" : "";
+      const u3 = u.uav === "all" ? "selected" : "";
+      const r1 = u.role === "pilot" ? "selected" : "";
+      const r2 = u.role === "moderator" ? "selected" : "";
+      const r3 = u.role === "admin" ? "selected" : "";
+      const delHtml = isSelf ? "—" : '<button type="button" class="btn-del" onclick="deleteUserAccount(\'' + u.id + '\',\'' + u.callsign + '\')">✕</button>';
+      return '<tr>' +
+        '<td>' + (i + 1) + '</td><td><b>' + u.login + '</b></td><td>' + u.callsign + '</td><td>' + (u.position || '—') + '</td>' +
+        '<td><select style="' + selStyle + '" ' + dis + ' onchange="updateUserAccess(\'' + u.id + '\', null, this.value)">' +
+        '<option value="vampire" ' + u1 + '>ВАМПІР</option>' +
+        '<option value="vyriy" ' + u2 + '>Вирій 15 Pro</option>' +
+        '<option value="all" ' + u3 + '>Усі БпЛА</option></select></td>' +
+        '<td><span class="badge ' + (roleBadges[u.role] || 'badge-ok') + '">' + modTitle + '</span></td>' +
+        '<td><select style="' + selStyle + '" ' + dis + ' onchange="updateUserAccess(\'' + u.id + '\', this.value, null)">' +
+        '<option value="pilot" ' + r1 + '>Пілот</option>' +
+        '<option value="moderator" ' + r2 + '>Модератор</option>' +
+        '<option value="admin" ' + r3 + '>Адміністратор</option></select></td>' +
+        '<td>' + delHtml + '</td>' +
+      '</tr>';
+    }).join("");
+  }
+
+  window.updateUserAccess = async (uid, newRole, newUav) => { const upd = {}; if (newRole) upd.role = newRole; if (newUav) upd.uav = newUav; await updateDoc(doc(db, "users", uid), upd); };
+  window.deleteUserAccount = async (uid, callsign) => { if (!confirm('Видалити профіль користувача «' + callsign + '»?')) return; await deleteDoc(doc(db, "users", uid)); };
+
+  function renderWeapons() {
+    const qRaw = (document.getElementById("weaponSearch")?.value || "").trim().toLowerCase().replace(/\s+/g, " ");
+    const tokens = qRaw ? qRaw.split(" ") : [];
+    const list = allWeapons.filter(w => {
+      if (!tokens.length) return true;
+      const hay = [w.weapon, w.serial, w.rank, w.fio, w.callsign].join(" ").toLowerCase().replace(/\s+/g, " ");
+      return tokens.every(t => hay.includes(t));
+    });
+    const tabCount = document.getElementById("tabWeaponCount");
+    const totalCount = document.getElementById("weaponTotalCount");
+    if (tabCount) tabCount.innerText = allWeapons.length;
+    if (totalCount) totalCount.innerText = list.length;
+    const tbody = document.getElementById("weaponsBody");
+    if (!tbody) return;
+    if (!list.length) { tbody.innerHTML = '<tr><td colspan="7" class="empty-row">Записів не знайдено.</td></tr>'; return; }
+    const canDel = currentUserProfile && currentUserProfile.role === "admin";
+    tbody.innerHTML = list.map((w, i) => {
+      const delCell = canDel
+        ? '<td><button type="button" class="btn-del" onclick="deleteWeapon(\'' + w.id + '\',\'' + (w.weapon || '').replace(/'/g, "\\'") + '\')">✕</button></td>'
+        : '<td>—</td>';
+      return '<tr>' +
+        '<td>' + (i + 1) + '</td>' +
+        '<td><b>' + (w.weapon || '—') + '</b></td>' +
+        '<td>' + (w.serial || '—') + '</td>' +
+        '<td>' + (w.rank || '—') + '</td>' +
+        '<td>' + (w.fio || '—') + '</td>' +
+        '<td><b>' + (w.callsign || '—') + '</b></td>' +
+        delCell +
+      '</tr>';
+    }).join("");
+  }
+
+  window.addWeapon = async () => {
+    const weapon = document.getElementById("newWeaponName").value.trim();
+    const serial = document.getElementById("newWeaponSerial").value.trim();
+    const rank = document.getElementById("newWeaponRank").value;
+    const fio = document.getElementById("newWeaponFio").value.trim();
+    const callsign = document.getElementById("newWeaponCallsign").value.trim();
+    if (!weapon || !rank || !fio || !callsign) { alert("Заповніть обов'язкові поля: Зброя, Звання, ПІБ та Позивний!"); return; }
+    const btn = document.getElementById("btnAddWeapon");
+    btn.disabled = true; btn.innerText = "Збереження...";
+    try {
+      await addDoc(collection(db, "weapons"), { weapon, serial: serial || "—", rank, fio, callsign, createdAt: Date.now() });
+      document.getElementById("newWeaponName").value = "";
+      document.getElementById("newWeaponSerial").value = "";
+      document.getElementById("newWeaponRank").selectedIndex = 0;
+      document.getElementById("newWeaponFio").value = "";
+      document.getElementById("newWeaponCallsign").value = "";
+    } catch (e) {
+      alert("Помилка збереження: " + e.message);
+    } finally {
+      btn.disabled = false; btn.innerHTML = iconSvg("plus") + " Додати запис про зброю";
+    }
+  };
+
+  window.handleWeaponsFile = async (input) => {
+    const file = input.files && input.files[0];
+    const statusEl = document.getElementById("weaponsImportStatus");
+    if (!file) return;
+    try {
+      const matrix = await readMatrixFromFile(file);
+      parsedWeaponRows = matrix
+        .map(r => (r || []).map(v => String(v ?? "").trim()))
+        .filter(r => r.some(Boolean))
+        .filter((r, idx) => !(idx === 0 && ["зброя", "назва", "weapon"].includes(r[0].toLowerCase())))
+        .map(r => ({
+          weapon: r[0] || "—",
+          serial: r[1] || "—",
+          rank: r[2] || "—",
+          fio: r[3] || "—",
+          callsign: r[4] || "—"
+        }));
+      document.getElementById("weaponsImportText").value = parsedWeaponRows
+        .map(r => [r.weapon, r.serial, r.rank, r.fio, r.callsign].join("\t"))
+        .join("\n");
+      statusEl.style.color = "#93c5fd";
+      statusEl.textContent = "Розпізнано рядків: " + parsedWeaponRows.length + ". Натисніть «Імпортувати рядки».";
+    } catch (err) {
+      statusEl.style.color = "#fca5a5";
+      statusEl.textContent = "Помилка читання файлу: " + (err.message || err);
+    }
+  };
+
+  window.runWeaponsImport = async () => {
+    const raw = document.getElementById("weaponsImportText").value;
+    const statusEl = document.getElementById("weaponsImportStatus");
+    const rows = parsedWeaponRows.length
+      ? parsedWeaponRows
+      : parseDelimitedRows(raw).map(r => ({
+          weapon: r[0] || "—",
+          serial: r[1] || "—",
+          rank: r[2] || "—",
+          fio: r[3] || "—",
+          callsign: r[4] || "—"
+        }));
+    if (!rows.length) { statusEl.style.color = "#fca5a5"; statusEl.textContent = "Вставте або завантажте хоча б один рядок."; return; }
+    let added = 0;
+    const baseTime = Date.now();
+    try {
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        if (r.weapon === "—" && r.fio === "—") continue;
+        await addDoc(collection(db, "weapons"), { ...r, createdAt: baseTime + i * 50 });
+        added++;
+      }
+      parsedWeaponRows = [];
+      document.getElementById("weaponsImportText").value = "";
+      document.getElementById("weaponsImportFile").value = "";
+      statusEl.style.color = "#34d399";
+      statusEl.textContent = "Імпортовано записів зброї: " + added;
+    } catch (err) {
+      statusEl.style.color = "#fca5a5";
+      statusEl.textContent = "Помилка запису в Firestore: " + (err.message || err);
+    }
+  };
+
+  window.exportWeaponsToExcel = () => {
+    if (!allWeapons.length) { alert("Список зброї порожній."); return; }
+    downloadExcelHtml(
+      "Oblik_zbroi_" + new Date().toISOString().slice(0, 10) + ".xls",
+      ["№", "Зброя", "Серійний №", "Звання", "ПІБ", "Позивний"],
+      allWeapons.map((w, i) => [i + 1, w.weapon, w.serial, w.rank, w.fio, w.callsign])
+    );
+  };
+
+  window.deleteWeapon = async (docId, name) => {
+    if (!confirm('Видалити запис «' + name + '»?')) return;
+    await deleteDoc(doc(db, "weapons", docId));
+  };
+
+  function getPersonnelStatusBadge(st) {
+    const s = String(st || "").toUpperCase();
+    if (s.includes("В/Ч")) return "badge-ok";
+    if (s.includes("ХВОР") || s.includes("ВІДРЯД") || s.includes("ВІДПУСТ")) return "badge-rep";
+    return "badge-done";
+  }
+
+  function isVacancyRow(p) {
+    const person = String(p?.person || "").trim().toUpperCase();
+    const cat = String(p?.category || "").trim().toUpperCase();
+    const st = String(p?.status || "").trim().toUpperCase();
+    return person === "ВАКАНСІЯ" || person === "—" || !person || cat === "ВАКАНСІЯ" || st === "ВАКАНСІЯ";
+  }
+
+  function renderPersonnel() {
+    const qRaw = (document.getElementById("personnelSearch")?.value || "").trim().toLowerCase().replace(/\s+/g, " ");
+    const tokens = qRaw ? qRaw.split(" ") : [];
+    const unitFilter = document.getElementById("personnelUnitFilter")?.value || "";
+    const list = allPersonnel.filter(p => {
+      if (unitFilter && p.unit !== unitFilter) return false;
+      if (!tokens.length) return true;
+      const hay = [p.unit, p.category, p.person, p.status, p.position, p.code, p.vos, p.grade, p.postRank]
+        .join(" ").toLowerCase().replace(/\s+/g, " ");
+      return tokens.every(t => hay.includes(t));
+    });
+    const tabCount = document.getElementById("tabPersonnelCount");
+    const totalCount = document.getElementById("personnelTotalCount");
+    if (tabCount) tabCount.innerText = allPersonnel.length;
+    if (totalCount) totalCount.innerText = list.length;
+    const tbody = document.getElementById("personnelBody");
+    if (!tbody) return;
+    if (!list.length) { tbody.innerHTML = '<tr><td colspan="11" class="empty-row">Записів не знайдено.</td></tr>'; return; }
+
+    const role = currentUserProfile ? currentUserProfile.role : "pilot";
+    const canEdit = role === "moderator" || role === "admin";
+    const canDel = role === "admin";
+
+    tbody.innerHTML = list.map((p, i) => {
+      const currentStatus = p.status || "—";
+      const badgeClass = getPersonnelStatusBadge(currentStatus);
+      const badgeHtml = '<span class="badge ' + badgeClass + '">' + escapeHtml(currentStatus) + '</span>';
+
+      const isVac = isVacancyRow(p);
+      const personCellHtml = isVac && canEdit
+        ? '<b>' + escapeHtml(p.person || 'ВАКАНСІЯ') + '</b>' +
+          '<button type="button" class="btn-assign" title="Призначити особовий склад на вакансію" onclick="assignVacancyModal(\'' + p.id + '\')">' +
+            iconSvg("plus", "ico ico-sm") + ' Призначити' +
+          '</button>'
+        : '<b>' + escapeHtml(p.person || '—') + '</b>';
+
+      const statusCellHtml = canEdit
+        ? '<button type="button" class="status-pill-btn ' + badgeClass + '" title="Натисніть, щоб змінити статус" onclick="editPersonnelStatusModal(\'' + p.id + '\')">' +
+            escapeHtml(currentStatus) +
+          '</button>'
+        : badgeHtml;
+
+      const delCell = canDel
+        ? '<td><button type="button" class="btn-del" onclick="deletePersonnel(\'' + p.id + '\',\'' + (p.person || '').replace(/'/g, "\\'") + '\')">✕</button></td>'
+        : '<td>—</td>';
+
+      return '<tr>' +
+        '<td>' + (i + 1) + '</td>' +
+        '<td>' + escapeHtml(p.unit || '—') + '</td>' +
+        '<td>' + escapeHtml(p.category || '—') + '</td>' +
+        '<td>' + personCellHtml + '</td>' +
+        '<td>' + statusCellHtml + '</td>' +
+        '<td>' + escapeHtml(p.position || '—') + '</td>' +
+        '<td>' + escapeHtml(p.code || '—') + '</td>' +
+        '<td>' + escapeHtml(p.vos || '—') + '</td>' +
+        '<td>' + escapeHtml(p.grade || '—') + '</td>' +
+        '<td>' + escapeHtml(p.postRank || '—') + '</td>' +
+        delCell +
+      '</tr>';
+    }).join("");
+  }
+
+  function openVacancyAssignModal(rec) {
+    return new Promise((resolve) => {
+      const backdrop = document.getElementById("vacancyAssignModal");
+      const catSel = document.getElementById("vacancyCategorySelect");
+      const personInp = document.getElementById("vacancyPersonInput");
+      const statusSel = document.getElementById("vacancyStatusSelect");
+      const statusCustom = document.getElementById("vacancyStatusCustomInput");
+      const okBtn = document.getElementById("vacancyOkBtn");
+      const cancelBtn = document.getElementById("vacancyCancelBtn");
+
+      document.getElementById("vacancyAssignUnit").textContent = rec.unit || "—";
+      document.getElementById("vacancyAssignPosition").textContent = rec.position || "—";
+      catSel.value = ["моб.", "кадр.", "серж.", "контр."].includes(rec.category) ? rec.category : "моб.";
+      personInp.value = "";
+      statusSel.value = "В/Ч";
+      statusCustom.classList.add("hidden");
+      statusCustom.value = "";
+
+      const cleanup = (result) => {
+        backdrop.classList.add("hidden");
+        statusSel.removeEventListener("change", onStatusChange);
+        okBtn.removeEventListener("click", onOk);
+        cancelBtn.removeEventListener("click", onCancel);
+        backdrop.removeEventListener("click", onBackdrop);
+        document.removeEventListener("keydown", onKey);
+        resolve(result);
+      };
+
+      const onStatusChange = () => {
+        statusCustom.classList.toggle("hidden", statusSel.value !== "__CUSTOM__");
+        if (statusSel.value === "__CUSTOM__") statusCustom.focus();
+      };
+
+      const onOk = () => {
+        const person = personInp.value.trim();
+        const status = statusSel.value === "__CUSTOM__" ? statusCustom.value.trim() : statusSel.value;
+        if (!person) { personInp.focus(); return; }
+        if (!status) { statusCustom.focus(); return; }
+        cleanup({ category: catSel.value, person, status });
+      };
+
+      const onCancel = () => cleanup(null);
+      const onBackdrop = (e) => { if (e.target === backdrop) cleanup(null); };
+      const onKey = (e) => {
+        if (e.key === "Escape") cleanup(null);
+        if (e.key === "Enter" && document.activeElement !== cancelBtn) onOk();
+      };
+
+      statusSel.addEventListener("change", onStatusChange);
+      okBtn.addEventListener("click", onOk);
+      cancelBtn.addEventListener("click", onCancel);
+      backdrop.addEventListener("click", onBackdrop);
+      document.addEventListener("keydown", onKey);
+
+      backdrop.classList.remove("hidden");
+      personInp.focus();
+    });
+  }
+
+  window.assignVacancyModal = async (docId) => {
+    const rec = allPersonnel.find(p => p.id === docId);
+    if (!rec) return;
+    const assigned = await openVacancyAssignModal(rec);
+    if (!assigned) return;
+    try {
+      await updateDoc(doc(db, "personnel", docId), {
+        category: assigned.category,
+        person: assigned.person,
+        status: assigned.status,
+        updatedAt: Date.now()
+      });
+    } catch (err) {
+      alert("Помилка призначення на вакансію: " + (err.message || err));
+    }
+  };
+
+  function openPersonnelStatusModal({ person, fromStatus }) {
+    return new Promise((resolve) => {
+      const backdrop = document.getElementById("statusEditModal");
+      const sel = document.getElementById("statusEditSelect");
+      const customInp = document.getElementById("statusEditCustomInput");
+      const fromBadge = document.getElementById("statusEditFromBadge");
+      const toBadge = document.getElementById("statusEditToBadge");
+      const okBtn = document.getElementById("statusEditOkBtn");
+      const cancelBtn = document.getElementById("statusEditCancelBtn");
+      const icon = document.getElementById("statusEditIcon");
+
+      document.getElementById("statusEditPerson").textContent = person || "—";
+      fromBadge.textContent = fromStatus || "—";
+      fromBadge.className = "badge " + getPersonnelStatusBadge(fromStatus);
+
+      const isPreset = PERSONNEL_STATUS_PRESETS.includes(fromStatus);
+      sel.value = isPreset ? fromStatus : "__CUSTOM__";
+      customInp.classList.toggle("hidden", isPreset);
+      customInp.value = isPreset ? "" : (fromStatus === "—" ? "" : fromStatus);
+
+      const syncPreview = () => {
+        const val = sel.value === "__CUSTOM__" ? customInp.value.trim() : sel.value;
+        const preview = val || "—";
+        toBadge.textContent = preview;
+        toBadge.className = "badge " + getPersonnelStatusBadge(preview);
+        const isOk = String(preview).toUpperCase().includes("В/Ч");
+        icon.classList.toggle("is-ready", isOk);
+        okBtn.classList.toggle("is-repair", !isOk);
+      };
+      syncPreview();
+
+      const cleanup = (result) => {
+        backdrop.classList.add("hidden");
+        sel.removeEventListener("change", onSelChange);
+        customInp.removeEventListener("input", syncPreview);
+        okBtn.removeEventListener("click", onOk);
+        cancelBtn.removeEventListener("click", onCancel);
+        backdrop.removeEventListener("click", onBackdrop);
+        document.removeEventListener("keydown", onKey);
+        resolve(result);
+      };
+
+      const onSelChange = () => {
+        customInp.classList.toggle("hidden", sel.value !== "__CUSTOM__");
+        if (sel.value === "__CUSTOM__") customInp.focus();
+        syncPreview();
+      };
+      const onOk = () => {
+        const val = sel.value === "__CUSTOM__" ? customInp.value.trim() : sel.value;
+        if (!val) { customInp.focus(); return; }
+        cleanup(val);
+      };
+      const onCancel = () => cleanup(null);
+      const onBackdrop = (e) => { if (e.target === backdrop) cleanup(null); };
+      const onKey = (e) => {
+        if (e.key === "Escape") cleanup(null);
+        if (e.key === "Enter" && document.activeElement !== cancelBtn) onOk();
+      };
+
+      sel.addEventListener("change", onSelChange);
+      customInp.addEventListener("input", syncPreview);
+      okBtn.addEventListener("click", onOk);
+      cancelBtn.addEventListener("click", onCancel);
+      backdrop.addEventListener("click", onBackdrop);
+      document.addEventListener("keydown", onKey);
+
+      backdrop.classList.remove("hidden");
+      (isPreset ? sel : customInp).focus();
+    });
+  }
+
+  window.editPersonnelStatusModal = async (docId) => {
+    const rec = allPersonnel.find(p => p.id === docId);
+    if (!rec) return;
+    const prevStatus = rec.status || "—";
+    const nextStatus = await openPersonnelStatusModal({ person: rec.person, fromStatus: prevStatus });
+    if (!nextStatus || nextStatus === prevStatus) return;
+    try {
+      await updateDoc(doc(db, "personnel", docId), { status: nextStatus, updatedAt: Date.now() });
+    } catch (err) {
+      alert("Помилка оновлення статусу: " + (err.message || err));
+    }
+  };
+
+  window.addPersonnel = async () => {
+    const unit = document.getElementById("pUnit").value;
+    const category = document.getElementById("pCategory").value;
+    const person = document.getElementById("pPerson").value.trim();
+    const status = document.getElementById("pStatus").value.trim();
+    const position = document.getElementById("pPosition").value.trim();
+    const code = document.getElementById("pCode").value.trim() || "ВзБС";
+    const vos = document.getElementById("pVos").value.trim() || "—";
+    const grade = document.getElementById("pGrade").value.trim() || "—";
+    const postRank = document.getElementById("pPostRank").value.trim() || "—";
+    if (!person || !status || !position) { alert("Заповніть обов'язкові поля: ПІБ, Статус та Посада!"); return; }
+    const btn = document.getElementById("btnAddPersonnel");
+    btn.disabled = true; btn.innerText = "Збереження...";
+    try {
+      await addDoc(collection(db, "personnel"), { unit, category, person, status, position, code, vos, grade, postRank, createdAt: Date.now() });
+      document.getElementById("pPerson").value = "";
+      document.getElementById("pStatus").value = "";
+      document.getElementById("pPosition").value = "";
+      document.getElementById("pVos").value = "";
+      document.getElementById("pGrade").value = "";
+      document.getElementById("pPostRank").value = "";
+    } catch (e) {
+      alert("Помилка збереження: " + e.message);
+    } finally {
+      btn.disabled = false; btn.innerHTML = iconSvg("plus") + " Зберегти в особовий склад";
+    }
+  };
+
+  window.handlePersonnelFile = async (input) => {
+    const file = input.files && input.files[0];
+    const statusEl = document.getElementById("personnelImportStatus");
+    const defaultUnit = document.getElementById("personnelImportDefaultUnit").value;
+    const includeVacant = document.getElementById("importVacantRows")?.checked ?? true;
+    if (!file) return;
+    try {
+      const matrix = await readMatrixFromFile(file);
+      parsedPersonnelRows = normalizeXlsxPersonnel(matrix, defaultUnit, includeVacant);
+      document.getElementById("personnelImportText").value = parsedPersonnelRows
+        .map(r => [r.unit, r.category, r.person, r.status, r.position, r.code, r.vos, r.grade, r.postRank].join("\t"))
+        .join("\n");
+      statusEl.style.color = "#93c5fd";
+      statusEl.textContent = "Розпізнано рядків: " + parsedPersonnelRows.length + ". Натисніть «Імпортувати рядки».";
+    } catch (err) {
+      statusEl.style.color = "#fca5a5";
+      statusEl.textContent = "Помилка читання файлу: " + (err.message || err);
+    }
+  };
+
+  window.runPersonnelImport = async () => {
+    const raw = document.getElementById("personnelImportText").value;
+    const defaultUnit = document.getElementById("personnelImportDefaultUnit").value;
+    const includeVacant = document.getElementById("importVacantRows")?.checked ?? true;
+    const statusEl = document.getElementById("personnelImportStatus");
+    const rows = parsedPersonnelRows.length
+      ? parsedPersonnelRows
+      : normalizeXlsxPersonnel(parseDelimitedRows(raw), defaultUnit, includeVacant);
+    if (!rows.length) { statusEl.style.color = "#fca5a5"; statusEl.textContent = "Немає валідних рядків для імпорту."; return; }
+    let added = 0;
+    const baseTime = Date.now();
+    try {
+      for (let i = 0; i < rows.length; i++) {
+        await addDoc(collection(db, "personnel"), { ...rows[i], createdAt: baseTime + i * 50 });
+        added++;
+      }
+      parsedPersonnelRows = [];
+      document.getElementById("personnelImportText").value = "";
+      document.getElementById("personnelImportFile").value = "";
+      statusEl.style.color = "#34d399";
+      statusEl.textContent = "Імпортовано записів особового складу: " + added;
+    } catch (err) {
+      statusEl.style.color = "#fca5a5";
+      statusEl.textContent = "Помилка запису в Firestore: " + (err.message || err);
+    }
+  };
+
+  window.exportPersonnelToExcel = () => {
+    if (!allPersonnel.length) { alert("Список особового складу порожній."); return; }
+    downloadExcelHtml(
+      "Osobovyi_sklad_" + new Date().toISOString().slice(0, 10) + ".xls",
+      ["№", "Відділення", "Категорія", "Звання, ПІБ та №", "Статус", "Посада", "Код", "ВОС", "Розряд", "Звання за посадою"],
+      allPersonnel.map((p, i) => [i + 1, p.unit, p.category, p.person, p.status, p.position, p.code, p.vos, p.grade, p.postRank])
+    );
+  };
+
+  window.deletePersonnel = async (docId, person) => {
+    if (!confirm('Видалити запис «' + person + '» з особового складу?')) return;
+    await deleteDoc(doc(db, "personnel", docId));
+  };
+
+  window.addDroneToStock = async () => {
+    const serial = document.getElementById("newSerial").value.trim();
+    if (!serial) { alert("Введіть серійний номер борта!"); return; }
+    const stock = allStock.filter(d => d.uav === activeUav);
+    if (stock.some(d => d.serial === serial)) { alert("Борт із таким номером вже є на обліку!"); return; }
+    const btn = document.getElementById("btnAddStock"); btn.disabled = true; btn.innerText = "Збереження...";
+    try {
+      await addDoc(collection(db, "stock"), { uav: activeUav, serial, mvo: document.getElementById("newMvo").value, starlink: document.getElementById("newStarlink").value.trim() || "Не встановлено", battery: document.getElementById("newBattery").value, state: "Боєготовий", createdAt: Date.now() });
+      document.getElementById("newSerial").value = ""; document.getElementById("newStarlink").value = "";
+    } finally {
+      btn.disabled = false; btn.innerHTML = iconSvg("plus") + " Додати борт на облік";
+    }
+  };
+
+  function openStateConfirmModal({ serial, fromState, toState }) {
+    return new Promise((resolve) => {
+      const backdrop = document.getElementById("confirmModal");
+      const icon = document.getElementById("confirmModalIcon");
+      const okBtn = document.getElementById("confirmOkBtn");
+      const cancelBtn = document.getElementById("confirmCancelBtn");
+      const fromBadge = document.getElementById("confirmFromBadge");
+      const toBadge = document.getElementById("confirmToBadge");
+
+      const toRepair = toState !== "Боєготовий";
+      document.getElementById("confirmSerial").textContent = serial;
+      document.getElementById("confirmModalSub").textContent = toRepair
+        ? "Борт буде тимчасово виведено з бойового чергування"
+        : "Борт повертається до боєготового складу";
+
+      fromBadge.textContent = fromState;
+      fromBadge.className = "badge " + (fromState === "Боєготовий" ? "badge-ok" : "badge-rep");
+      toBadge.textContent = toState;
+      toBadge.className = "badge " + (toRepair ? "badge-rep" : "badge-ok");
+
+      icon.classList.toggle("is-ready", !toRepair);
+      okBtn.classList.toggle("is-repair", toRepair);
+      okBtn.textContent = toRepair ? "На ремонт" : "Боєготовий";
+      okBtn.disabled = false;
+      cancelBtn.disabled = false;
+
+      backdrop.classList.remove("hidden");
+
+      const cleanup = (result) => {
+        backdrop.classList.add("hidden");
+        backdrop.removeEventListener("click", onBackdropClick);
+        document.removeEventListener("keydown", onKeyDown);
+        okBtn.removeEventListener("click", onOk);
+        cancelBtn.removeEventListener("click", onCancel);
+        resolve(result);
+      };
+
+      const onOk = () => cleanup(true);
+      const onCancel = () => cleanup(false);
+      const onBackdropClick = (e) => { if (e.target === backdrop) cleanup(false); };
+      const onKeyDown = (e) => {
+        if (e.key === "Escape") cleanup(false);
+        if (e.key === "Enter") cleanup(true);
+      };
+
+      okBtn.addEventListener("click", onOk);
+      cancelBtn.addEventListener("click", onCancel);
+      backdrop.addEventListener("click", onBackdropClick);
+      document.addEventListener("keydown", onKeyDown);
+      okBtn.focus();
+    });
+  }
+
+  window.changeDroneState = async (docId, serial, currentState) => {
+    const newState = currentState === "Боєготовий" ? "На ремонті" : "Боєготовий";
+    const confirmed = await openStateConfirmModal({ serial, fromState: currentState, toState: newState });
+    if (!confirmed) return;
+    await updateDoc(doc(db, "stock", docId), { state: newState });
+  };
+
+  window.removeDrone = async (docId, serial) => { if (!confirm('Видалити борт ' + serial + '?')) return; await deleteDoc(doc(db, "stock", docId)); };
+
+  function renderStock() {
+    const stock = allStock.filter(d => d.uav === activeUav);
+    document.getElementById("tabStockCount").innerText = stock.length;
+    document.getElementById("stockHeaderTitle").innerHTML = iconSvg(UAV_CONFIGS[activeUav].icon) + " " + UAV_CONFIGS[activeUav].stockTitle + ' (<span>' + stock.length + '</span> шт.)';
+    const role = currentUserProfile ? currentUserProfile.role : "pilot";
+    const canEdit = role === "moderator" || role === "admin";
+    const canDelete = role === "admin";
+    const select = document.getElementById("serialSelect");
+    select.innerHTML = '<option value="">-- Ввести номер вручну --</option>' + stock.map(d => '<option value="' + d.serial + '">' + d.serial + ' (' + d.mvo + ' | ' + d.state + ')</option>').join("");
+    const tbody = document.getElementById("stockBody");
+    if (!stock.length) { tbody.innerHTML = '<tr><td colspan="7" class="empty-row">На обліку немає бортів.</td></tr>'; updateAdminUI(); return; }
+    tbody.innerHTML = stock.map((d, i) => {
+      const bCls = d.state === 'Боєготовий' ? 'badge-ok' : 'badge-rep';
+      const modCls = canEdit ? '' : 'hidden';
+      const delCls = canDelete ? '' : 'hidden';
+      return '<tr>' +
+        '<td>' + (i + 1) + '</td><td><b>' + d.serial + '</b></td><td>' + d.mvo + '</td><td>' + d.starlink + '</td><td>' + d.battery + '</td>' +
+        '<td><span class="badge ' + bCls + '">' + d.state + '</span></td>' +
+        '<td class="mod-col ' + modCls + '" style="white-space:nowrap;">' +
+        '<button type="button" class="btn-del" style="background:rgba(59,130,246,0.16);color:#93c5fd;border-color:rgba(59,130,246,0.35);margin-right:4px;" onclick="changeDroneState(\'' + d.id + '\',\'' + d.serial + '\',\'' + d.state + '\')">' + iconSvg("refresh", "ico ico-sm") + ' Стан</button>' +
+        '<button type="button" class="btn-del admin-only-del ' + delCls + '" onclick="removeDrone(\'' + d.id + '\',\'' + d.serial + '\')">✕</button>' +
+        '</td></tr>';
+    }).join("");
+    updateAdminUI();
+  }
+
+  window.fillFromStock = () => {
+    const stock = allStock.filter(d => d.uav === activeUav);
+    const drone = stock.find(d => d.serial === document.getElementById("serialSelect").value);
+    if (drone) {
+      document.getElementById("serial").value = drone.serial;
+      document.getElementById("mvo").value = drone.mvo;
+      document.getElementById("starlink").value = drone.starlink === "Не встановлено" ? "" : drone.starlink;
+      document.getElementById("batteryType").value = drone.battery;
+    } else document.getElementById("serial").value = "";
+  };
+
+  function renderTable() {
+    const losses = allLosses.filter(r => r.uav === activeUav);
+    document.getElementById("tabLossCount").innerText = losses.length;
+    const tbody = document.getElementById("tableBody");
+    if (!losses.length) { tbody.innerHTML = '<tr><td colspan="15" class="empty-row">Записів поки немає.</td></tr>'; return; }
+    tbody.innerHTML = losses.map((r, i) => {
+      const vid = r.videoUrl && r.videoUrl.startsWith('http') ? '<a href="' + r.videoUrl + '" target="_blank" class="vid-link">' + iconSvg("video", "ico ico-sm") + ' Відео</a>' : '—';
+      return '<tr>' +
+        '<td>' + (losses.length - i) + '</td><td style="white-space:nowrap;">' + formatDisplayDate(r.incidentTime) + '</td>' +
+        '<td>' + r.mvo + '</td><td>' + r.unit + '</td><td><b>' + r.crew + '</b></td><td><b>' + r.serial + '</b></td>' +
+        '<td>' + r.starlink + '</td><td>' + r.techSpec + '</td><td>' + r.batteryType + '</td><td>' + r.mission + '</td>' +
+        '<td>' + r.coords + '</td><td>' + r.reason + '</td><td>' + r.status + '</td><td>' + r.details + '</td><td>' + vid + '</td></tr>';
+    }).join("");
+  }
+
+  function renderNeeds() {
+    const needs = allNeeds.filter(n => n.uav === activeUav);
+    document.getElementById("tabNeedCount").innerText = needs.length;
+    const role = currentUserProfile ? currentUserProfile.role : "pilot";
+    const canEdit = role === "moderator" || role === "admin";
+    const tbody = document.getElementById("needsBody");
+    if (!needs.length) { tbody.innerHTML = '<tr><td colspan="11" class="empty-row">Заявок поки немає.</td></tr>'; updateAdminUI(); return; }
+    const getBadge = st => st === "Доставлено" ? "badge-ok" : (st === "На кармані" ? "badge-rep" : "badge-done");
+    tbody.innerHTML = needs.map((n, i) => {
+      const st = n.status || "В обробці";
+      const modCls = canEdit ? '' : 'hidden';
+      const s1 = st === "В обробці" ? "selected" : "";
+      const s2 = st === "На кармані" ? "selected" : "";
+      const s3 = st === "Доставлено" ? "selected" : "";
+      const opts = '<option value="В обробці" ' + s1 + '>В обробці</option><option value="На кармані" ' + s2 + '>На кармані</option><option value="Доставлено" ' + s3 + '>Доставлено</option>';
+      return '<tr>' +
+        '<td>' + (needs.length - i) + '</td><td style="white-space:nowrap;">' + formatUaDate(n.date) + '</td>' +
+        '<td>' + n.unit + '</td><td><b>' + n.crew + '</b></td><td>' + n.fuel + '</td><td>' + n.water + '</td>' +
+        '<td>' + n.food + '</td><td>' + n.consumables + '</td><td>' + n.equipment + '</td>' +
+        '<td><span class="badge ' + getBadge(st) + '">' + st + '</span></td>' +
+        '<td class="mod-col ' + modCls + '" style="white-space:nowrap;">' +
+        '<select style="height:32px;padding:0 8px;font-size:12px;width:auto;" onchange="changeNeedStatus(\'' + n.id + '\', this.value)">' + opts + '</select></td></tr>';
+    }).join("");
+    updateAdminUI();
+  }
+
+  window.changeNeedStatus = async (docId, newStatus) => { await updateDoc(doc(db, "needs", docId), { status: newStatus }); };
+
+  function countBy(arr, key) {
+    const map = {};
+    arr.forEach(item => { const val = item[key] || "Не вказано"; map[val] = (map[val] || 0) + 1; });
+    return Object.entries(map).sort((a, b) => b[1] - a[1]);
+  }
+
+  function renderStats() {
+    const stock = allStock.filter(d => d.uav === activeUav);
+    const losses = allLosses.filter(r => r.uav === activeUav);
+    const ready = stock.filter(d => d.state === "Боєготовий").length;
+    const repair = stock.filter(d => d.state !== "Боєготовий").length;
+    const total = stock.length + losses.length;
+    document.getElementById("statKpis").innerHTML =
+      '<div class="kpi-card"><div class="kpi-val" style="color:#34d399;">' + ready + '</div><div class="kpi-lbl">Боєготові борти</div></div>' +
+      '<div class="kpi-card"><div class="kpi-val" style="color:#fbbf24;">' + repair + '</div><div class="kpi-lbl">На ремонті</div></div>' +
+      '<div class="kpi-card"><div class="kpi-val" style="color:#f87171;">' + losses.length + '</div><div class="kpi-lbl">Всього втрачено</div></div>' +
+      '<div class="kpi-card"><div class="kpi-val" style="color:#93c5fd;">' + total + '</div><div class="kpi-lbl">Загалом через підрозділ</div></div>';
+    const renderBox = (title, entries) => {
+      const rows = entries.length ? entries.map(([n, c]) => '<div class="stat-row"><span>' + n + '</span><span class="stat-count">' + c + '</span></div>').join("") : '<div class="empty-row" style="padding:10px;">Немає даних</div>';
+      return '<div class="stat-box"><h4>' + title + '</h4>' + rows + '</div>';
+    };
+    document.getElementById("statGrid").innerHTML =
+      renderBox("Причини втрат", countBy(losses, "reason")) +
+      renderBox("Втрати за пілотами", countBy(losses, "crew")) +
+      renderBox("Втрачені комплекти АКБ", countBy(losses, "batteryType"));
+  }
+
+  async function uploadVideoToFirebase(file, serial) {
+    const path = 'reports/' + activeUav + '/' + Date.now() + '_' + serial + '_' + file.name;
+    const fileRef = ref(storage, path);
+    await uploadBytes(fileRef, file);
+    return await getDownloadURL(fileRef);
+  }
+
+  window.exportToExcel = () => {
+    const losses = allLosses.filter(r => r.uav === activeUav);
+    if (!losses.length) { alert("Таблиця порожня."); return; }
+    downloadExcelHtml(
+      "Втрати_" + activeUav.toUpperCase() + "_" + new Date().toISOString().slice(0, 10) + ".xls",
+      ["№", "Час", "МВО", "Позиція", "Екіпаж", "Борт №", "Starlink", "Зв'язок/Антена", "Батарея", "Мета", "Координати", "Причина", "Статус", "Обставини", "Відео"],
+      losses.map((r, i) => [losses.length - i, formatDisplayDate(r.incidentTime), r.mvo, r.unit, r.crew, r.serial, r.starlink, r.techSpec, r.batteryType, r.mission, r.coords, r.reason, r.status, r.details, r.videoUrl])
+    );
+  };
+
+  window.importFromGoogleSheet = async () => {
+    const url = document.getElementById("importScriptUrl").value.trim();
+    const targetUav = document.getElementById("importTargetUav").value;
+    const statusEl = document.getElementById("importStatus");
+    const btn = document.getElementById("btnRunImport");
+    if (!url || !url.startsWith("http")) { alert("Вставте коректне посилання на Google Apps Script!"); return; }
+    btn.disabled = true; btn.innerText = "Читання даних із Google Таблиці..."; statusEl.style.color = "#93c5fd"; statusEl.innerText = "Підключення до таблиці...";
+    try {
+      const res = await fetch(url);
+      const data = await res.json();
+      const stockList = data.stock || [];
+      const lossList = (data.losses || []).slice().reverse();
+      const needList = (data.needs || []).slice().reverse();
+      let addedStock = 0, addedLosses = 0, addedNeeds = 0;
+      const baseTime = Date.now() - (lossList.length + stockList.length + needList.length) * 1000;
+      let step = 0;
+      for (const d of stockList) {
+        const serial = String(d.serial || "").trim();
+        if (serial && !allStock.some(x => x.uav === targetUav && x.serial === serial)) {
+          await addDoc(collection(db, "stock"), { uav: targetUav, serial, mvo: d.mvo || "СИЧ О.В.", starlink: d.starlink || "Не встановлено", battery: d.battery || "", state: d.state || "Боєготовий", createdAt: baseTime + (++step * 100) });
+          addedStock++;
+        }
+      }
+      for (const r of lossList) {
+        if (!r.serial) continue;
+        await addDoc(collection(db, "losses"), { uav: targetUav, mvo: r.mvo || "", incidentTime: r.incidentTime || "", unit: r.unit || "", crew: r.crew || "", serial: String(r.serial), starlink: r.starlink || "Не встановлено", techSpec: r.antennaType || r.linkType || r.techSpec || "", batteryType: r.batteryType || "", mission: r.mission || "", coords: r.coords || "", reason: r.reason || "", status: r.status || "", details: r.details || "", videoUrl: r.videoUrl || "", createdAt: baseTime + (++step * 100) });
+        addedLosses++;
+      }
+      for (const n of needList) {
+        if (!n.date && !n.unit) continue;
+        await addDoc(collection(db, "needs"), { uav: targetUav, unit: n.unit || "", date: n.date || "", crew: n.crew || "", fuel: n.fuel || "Не потрібно", water: n.water || "—", food: n.food || "—", consumables: n.consumables || "—", equipment: n.equipment || "—", status: n.status || "В обробці", createdAt: baseTime + (++step * 100) });
+        addedNeeds++;
+      }
+      statusEl.style.color = "#34d399";
+      statusEl.innerText = "Перенесено: бортів — " + addedStock + ", втрат — " + addedLosses + ", потреб — " + addedNeeds;
+      document.getElementById("importScriptUrl").value = "";
+    } catch (err) {
+      statusEl.style.color = "#fca5a5"; statusEl.innerText = "Помилка імпорту: " + (err.message || err);
+    } finally {
+      btn.disabled = false; btn.innerHTML = iconSvg("download") + " Перенести наявні борти, втрати та потреби";
+    }
+  };
+
+  document.getElementById('lossForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btn'), msg = document.getElementById('msg'), waBtn = document.getElementById('waBtn'), fileInput = document.getElementById('mediaFile');
+    if (fileInput.files.length > 0 && fileInput.files[0].size > 100 * 1024 * 1024) { alert("Макс. розмір відео — 100 МБ!"); return; }
+    btn.disabled = true; btn.innerText = "Збереження рапорту..."; msg.innerText = ""; waBtn.classList.add("hidden");
+    const r = {
+      uav: activeUav, mvo: document.getElementById('mvo').value, incidentTime: document.getElementById('incidentTime').value.replace('T', ' '), unit: document.getElementById('unit').value, crew: document.getElementById('crew').value, serial: document.getElementById('serial').value.trim(), starlink: document.getElementById('starlink').value.trim() || "Не встановлено", techSpec: document.getElementById('techSpec').value, mission: document.getElementById('mission').value, batteryType: document.getElementById('batteryType').value, coords: document.getElementById('coords').value, reason: document.getElementById('reason').value, status: document.getElementById('status').value, details: document.getElementById('details').value.trim() || "Без опису", videoUrl: "", createdAt: Date.now()
+    };
+    try {
+      if (fileInput.files.length > 0) { btn.innerText = "Завантаження відео..."; r.videoUrl = await uploadVideoToFirebase(fileInput.files[0], r.serial); }
+      await addDoc(collection(db, "losses"), r);
+      const matchedStock = allStock.find(d => d.uav === activeUav && d.serial === r.serial);
+      if (matchedStock) {
+        if (r.status.toLowerCase().includes("евакуйовано")) await updateDoc(doc(db, "stock", matchedStock.id), { state: "На ремонті" });
+        else await deleteDoc(doc(db, "stock", matchedStock.id));
+      }
+      const title = activeUav === "vyriy" ? "РАПОРТ ВТРАТИ FPV «Вирій 15 Pro»" : "РАПОРТ ВТРАТИ БпЛА «ВАМПІР»";
+      const lines = [title, "• Борт №: " + r.serial, "• МВО: " + r.mvo, "• Час: " + r.incidentTime, "• Позиція / Екіпаж: " + r.unit + " / " + r.crew, "• Starlink: " + r.starlink, "• АКБ: " + r.batteryType, "• Мета: " + r.mission, "• Координати: " + r.coords, "• Причина: " + r.reason, "• Статус: " + r.status, "• Обставини: " + r.details];
+      if (r.videoUrl && r.videoUrl.startsWith("http")) lines.push("• Відео: " + r.videoUrl);
+      waBtn.href = "https://" + ["api", "whatsapp", "com"].join(".") + "/send?text=" + encodeURIComponent(lines.join("\n"));
+      waBtn.classList.remove("hidden"); msg.style.color = "#34d399"; msg.innerText = "Рапорт миттєво збережено в базу";
+      document.getElementById('lossForm').reset(); applyUavProfile(activeUav);
+    } catch (err) {
+      msg.style.color = "#fca5a5"; msg.innerText = "Помилка: " + (err.message || err);
+    } finally {
+      btn.disabled = false; btn.innerHTML = iconSvg("send") + " Відправити рапорт";
+    }
+  });
+
+  document.getElementById('needForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btnNeed'), msg = document.getElementById('needMsg'), waBtn = document.getElementById('needWaBtn');
+    btn.disabled = true; btn.innerText = "Відправка..."; msg.innerText = ""; waBtn.classList.add("hidden");
+    const fType = document.getElementById('needFuelType').value, fQty = document.getElementById('needFuelQty').value.trim();
+    const n = {
+      uav: activeUav, unit: document.getElementById('needUnit').value, date: formatUaDate(document.getElementById('needDate').value), crew: document.getElementById('crew').value || "Пілот", fuel: fType === "Не потрібно" ? "Не потрібно" : fType + (fQty ? " — " + fQty + " л." : ""), water: document.getElementById('needWater').value.trim() ? document.getElementById('needWater').value.trim() + " л." : "—", food: document.getElementById('needFood').value.trim() || "—", consumables: document.getElementById('needConsumables').value.trim() || "—", equipment: document.getElementById('needEquipment').value.trim() || "—", status: "В обробці", createdAt: Date.now()
+    };
+    try {
+      await addDoc(collection(db, "needs"), n);
+      const uavLabel = activeUav === "vyriy" ? "Вирій 15 Pro" : "ВАМПІР";
+      const lines = ["ПОТРЕБА НА ПОЗИЦІЮ (" + uavLabel + ")", "• Позиція: " + n.unit, "• Дата: " + n.date, "• Подав: " + n.crew, "• Паливо: " + n.fuel, "• Вода: " + n.water, "• Їжа: " + n.food, "• Розхідники: " + n.consumables, "• Обладнання: " + n.equipment];
+      waBtn.href = "https://" + ["api", "whatsapp", "com"].join(".") + "/send?text=" + encodeURIComponent(lines.join("\n"));
+      waBtn.classList.remove("hidden"); msg.style.color = "#34d399"; msg.innerText = "Потребу миттєво збережено";
+      document.getElementById('needForm').reset(); applyUavProfile(activeUav);
+    } catch (err) {
+      msg.style.color = "#fca5a5"; msg.innerText = "Помилка: " + (err.message || err);
+    } finally {
+      btn.disabled = false; btn.innerHTML = iconSvg("send") + " Відправити потребу";
+    }
+  });
+</script>
 </body>
 </html>
