@@ -10,151 +10,90 @@ service cloud.firestore {
       return /databases/$(database)/documents/users/$(request.auth.uid);
     }
 
-    function hasUserDoc() {
+    function hasUserProfile() {
       return isSignedIn() && exists(userDocPath());
     }
 
+    function userProfile() {
+      return get(userDocPath()).data;
+    }
+
     function role() {
-      return hasUserDoc() && ('role' in get(userDocPath()).data)
-        ? get(userDocPath()).data.role
-        : 'crew_member';
+      return hasUserProfile() ? userProfile().role : "pilot";
     }
 
-    function isTechAdmin() {
-      return isSignedIn() && (
-        role() == 'tech_admin'
-        || request.auth.token.get('role', '') == 'tech_admin'
-      );
+    function isAdmin() {
+      return role() == "admin";
     }
 
-    function canManageRoles() {
-      return isSignedIn() && (
-        isTechAdmin()
-        || role() in [
-          'battalion_commander',
-          'deputy_commander',
-          'moderator'
-        ]
-      );
+    function isAllModerator() {
+      return role() == "moderator" && userProfile().uav == "all";
     }
 
-    function isCommand() {
-      return isSignedIn() && role() in [
-        'battalion_commander',
-        'deputy_commander',
-        'tech_admin'
-      ];
+    function isStaff() {
+      return isAdmin() || isAllModerator();
     }
 
-    function canEditOps() {
-      return isSignedIn() && role() in [
-        'battalion_commander',
-        'deputy_commander',
-        'tech_admin',
-        'moderator',
-        'operator'
-      ];
+    function canEditUav(uav) {
+      return isAdmin()
+        || (role() == "moderator" && (userProfile().uav == "all" || userProfile().uav == uav));
     }
 
-    function canDeleteRecords() {
-      return isSignedIn() && role() in [
-        'battalion_commander',
-        'deputy_commander',
-        'tech_admin'
-      ];
-    }
-
-    function isValidRole(r) {
-      return r in [
-        'battalion_commander',
-        'deputy_commander',
-        'tech_admin',
-        'moderator',
-        'operator',
-        'crew_member'
-      ];
-    }
-
-    function isValidStatus(s) {
-      return s in ['ok', 'repair', 'reserve', 'lost'];
-    }
-
-    match /users/{uid} {
-      allow read: if isSignedIn();
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
 
       allow create: if isSignedIn()
-        && request.auth.uid == uid
-        && request.resource.data.role in ['operator', 'crew_member'];
+        && request.auth.uid == userId
+        && request.resource.data.role == "pilot"
+        && request.resource.data.uav in ["vampire", "vyriy"];
 
-      allow update: if (canManageRoles()
-          && (
-            !('role' in request.resource.data)
-            || isValidRole(request.resource.data.role)
-          ))
-        || (isSignedIn()
-            && request.auth.uid == uid
-            && (
-              !('role' in request.resource.data)
-              || request.resource.data.role == resource.data.role
-            ));
-
-      allow delete: if isTechAdmin();
-    }
-
-    match /uavs/{uavId} {
-      allow read: if isSignedIn();
-      allow create, update: if canEditOps()
-        && request.resource.data.boardId is string
-        && request.resource.data.boardId.size() > 0
-        && request.resource.data.platform in ['VAMPIRE', 'VYRIY_15_PRO']
-        && isValidStatus(request.resource.data.status);
-      allow delete: if canDeleteRecords();
-    }
-
-    match /weapons/{weaponId} {
-      allow read: if isSignedIn();
-      allow create, update: if canEditOps()
-        && request.resource.data.serial is string
-        && request.resource.data.serial.size() > 0
-        && request.resource.data.model is string
-        && request.resource.data.model.size() > 0
-        && isValidStatus(request.resource.data.status);
-      allow delete: if canDeleteRecords();
-    }
-
-    match /personnel/{personId} {
-      allow read: if isSignedIn();
-      allow create, update: if (isCommand() || role() == 'moderator')
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0
-        && isValidRole(request.resource.data.role);
-      allow delete: if isTechAdmin() || role() == 'battalion_commander';
-    }
-
-    match /logs/{logId} {
-      allow read: if isSignedIn() && role() != 'crew_member';
-      allow create: if isSignedIn()
-        && request.resource.data.actorUid == request.auth.uid
-        && (
-          canEditOps()
-          || request.resource.data.action == 'SUPPORT_TICKET_CREATE'
+      allow update: if isAdmin()
+        || (
+          isSignedIn()
+          && request.auth.uid == userId
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.uav == resource.data.uav
         );
-      allow update, delete: if false;
+
+      allow delete: if isAdmin() && request.auth.uid != userId;
     }
 
-    match /support_tickets/{ticketId} {
-      allow read: if isSignedIn()
-        && (resource.data.authorUid == request.auth.uid || isCommand() || role() == 'moderator');
-      allow create: if isSignedIn()
-        && request.resource.data.authorUid == request.auth.uid
-        && request.resource.data.status == 'open'
-        && request.resource.data.subject is string
-        && request.resource.data.subject.size() > 0
-        && request.resource.data.message is string
-        && request.resource.data.message.size() > 0;
-      allow update: if (isCommand() || role() == 'moderator')
-        && request.resource.data.status in ['open', 'in_progress', 'resolved'];
-      allow delete: if isTechAdmin();
+    match /stock/{docId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && canEditUav(request.resource.data.uav);
+      allow delete: if isAdmin()
+        || (
+          isSignedIn()
+          && resource.data.uav in ["vampire", "vyriy"]
+          && role() == "pilot"
+        );
+    }
+
+    match /losses/{docId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.uav in ["vampire", "vyriy"];
+      allow update, delete: if isAdmin();
+    }
+
+    match /needs/{docId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.uav in ["vampire", "vyriy"];
+      allow update: if isSignedIn() && canEditUav(resource.data.uav);
+      allow delete: if isAdmin();
+    }
+
+    match /weapons/{docId} {
+      allow read, create, update: if isStaff();
+      allow delete: if isAdmin();
+    }
+
+    match /personnel/{docId} {
+      allow read, create, update: if isStaff();
+      allow delete: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }
