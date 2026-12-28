@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Єдина система обліку БпЛА | Взводу БпЛА</title>
+  <title>Єдина система обліку БпЛА | ВАМПІР &amp; ВИРІЙ 15 PRO</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -124,7 +124,7 @@
           </div>
           <div>
             <h1 class="text-lg font-bold tracking-tight text-slate-100">Єдина система обліку БпЛА</h1>
-            <p class="text-xs font-mono text-cyan-300/90">Взводу БпЛА • Firebase RBAC</p>
+            <p class="text-xs font-mono text-cyan-300/90">ВАМПІР &amp; ВИРІЙ 15 PRO • Firebase RBAC</p>
           </div>
         </div>
       </div>
@@ -198,7 +198,7 @@
               <div class="text-sm sm:text-base font-bold text-slate-100 leading-tight">
                 Єдина система обліку БпЛА
                 <span class="hidden sm:inline text-slate-600 mx-1">|</span>
-                <span class="block sm:inline font-mono text-xs sm:text-sm text-blue-400">Взводу БпЛА</span>
+                <span class="block sm:inline font-mono text-xs sm:text-sm text-blue-400">ВАМПІР &amp; ВИРІЙ 15 PRO</span>
               </div>
               <div class="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
                 <span id="connDot" class="w-2 h-2 rounded-full bg-amber-400 pulse-dot"></span>
@@ -878,32 +878,34 @@
         return;
       }
       $("logsBody").innerHTML = state.logs.slice(0, 60).map((l) => `
-        <tr>
-          <td class="px-4 py-2.5 font-mono text-xs text-cyan-300">${esc(l.action)}</td>
-          <td class="px-4 py-2.5 font-mono text-xs text-slate-200">${esc(l.targetId || "—")}</td>
-          <td class="px-4 py-2.5 text-xs text-slate-300">${esc(l.actorEmail || "—")}</td>
-          <td class="px-4 py-2.5 font-mono text-[11px] text-slate-400 max-w-md truncate">${esc(typeof l.details === "string" ? l.details : JSON.stringify(l.details || {}))}</td>
+        <tr class="hover:bg-slate-900/40">
+          <td class="px-4 py-2.5 font-mono text-xs text-cyan-300 whitespace-nowrap">${esc(l.action)}</td>
+          <td class="px-4 py-2.5 font-mono text-xs text-slate-200 whitespace-nowrap">${esc(l.targetId || "—")}</td>
+          <td class="px-4 py-2.5 text-xs text-slate-300 whitespace-nowrap">${esc(l.actorEmail || "—")}</td>
+          <td class="px-4 py-2.5 font-mono text-[11px] text-slate-400 max-w-[320px] truncate" title="${esc(typeof l.details === "string" ? l.details : JSON.stringify(l.details || {}))}">
+            ${esc(typeof l.details === "string" ? l.details : JSON.stringify(l.details || {}))}
+          </td>
         </tr>
       `).join("") || `<tr><td colspan="4" class="px-4 py-10 text-center text-slate-500">Журнал порожній</td></tr>`;
     }
 
     function applyPerms() {
-      const perm = can();
-      $("addSubmit").disabled = !perm.editOps;
-      $("wSubmit").disabled = !perm.editOps;
-      $("pSubmit").disabled = !perm.editPersonnel;
-      $("expXlsx").disabled = !perm.io;
-      $("expCsv").disabled = !perm.io;
-      $("expJson").disabled = !perm.io;
-      $("importFile").disabled = !perm.io;
+      const p = can();
+      if ($("addSubmit")) $("addSubmit").disabled = !p.editOps;
+      if ($("wSubmit")) $("wSubmit").disabled = !p.editOps;
+      if ($("pSubmit")) $("pSubmit").disabled = !p.editPersonnel;
+      if ($("expXlsx")) $("expXlsx").disabled = !p.io;
+      if ($("expCsv")) $("expCsv").disabled = !p.io;
+      if ($("expJson")) $("expJson").disabled = !p.io;
+      if ($("importFile")) $("importFile").disabled = !p.io;
     }
 
     function renderAll() {
       $("cntUavs").textContent = state.rows.length;
       $("cntWeapons").textContent = state.weapons.length;
       $("cntPersonnel").textContent = state.personnel.length;
-      renderHeader();
       applyPerms();
+      renderHeader();
       renderOverview();
       renderRegistry();
       renderWeapons();
@@ -911,19 +913,48 @@
       renderLogs();
     }
 
-    function openModal(title, html, onSave = null) {
+    function openModal(title, html, onSave = null, saveLabel = "Зберегти", onCancel = null) {
       $("modalTitle").textContent = title;
       $("modalBody").innerHTML = html;
       state.modalSaveFn = onSave;
+      state.modalCancelFn = onCancel;
+      $("modalSave").textContent = saveLabel;
       $("modalSave").classList.toggle("hidden", !onSave);
       $("modalBackdrop").classList.remove("hidden");
       $("modalBackdrop").classList.add("flex");
     }
 
-    function closeModal() {
+    function closeModal(cancelled = false) {
       $("modalBackdrop").classList.add("hidden");
       $("modalBackdrop").classList.remove("flex");
+      const cancelFn = cancelled ? state.modalCancelFn : null;
       state.modalSaveFn = null;
+      state.modalCancelFn = null;
+      if (cancelFn) cancelFn();
+    }
+
+    function confirmStatusModal({ entityLabel, idLabel, fromStatus, toStatus, labelsMap, onConfirm, onCancel = null }) {
+      const fromText = labelsMap[fromStatus] || fromStatus;
+      const toText = labelsMap[toStatus] || toStatus;
+      const html = `
+        <div class="space-y-4">
+          <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2.5">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="text-slate-400">${esc(entityLabel)}</span>
+              <span class="font-mono font-semibold text-slate-100">${esc(idLabel)}</span>
+            </div>
+            <div class="flex items-center justify-center gap-3 pt-1">
+              <span class="px-3 py-1 rounded-full border text-xs font-medium ${statusBadge(fromStatus)}">${esc(fromText)}</span>
+              <span class="text-slate-500 font-mono text-sm">→</span>
+              <span class="px-3 py-1 rounded-full border text-xs font-semibold ${statusBadge(toStatus)}">${esc(toText)}</span>
+            </div>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Ви впевнені, що хочете змінити статус? Ця дія буде зафіксована в журналі змін.
+          </p>
+        </div>
+      `;
+      openModal("Підтвердження зміни статусу", html, onConfirm, "Підтвердити зміну", onCancel);
     }
 
     window.openRbacModal = () => {
@@ -1135,12 +1166,21 @@
         if (!can().editOps) return toast("Недостатньо прав для зміни статусу", "err");
         const cur = STATUS_ORDER.includes(row.status) ? row.status : "ok";
         const next = STATUS_ORDER[(STATUS_ORDER.indexOf(cur) + 1) % STATUS_ORDER.length];
-        try {
-          await updateRecord("uavs", row.id, { status: next }, "UAV_STATUS_CHANGE", row.boardId, { from: cur, to: next });
-          toast(`${row.boardId}: ${STATUS_LABELS[next]}`, "ok");
-        } catch (err) {
-          toast(firebaseErrorUk(err), "err");
-        }
+        confirmStatusModal({
+          entityLabel: "Борт БпЛА",
+          idLabel: row.boardId,
+          fromStatus: cur,
+          toStatus: next,
+          labelsMap: STATUS_LABELS,
+          onConfirm: async () => {
+            try {
+              await updateRecord("uavs", row.id, { status: next }, "UAV_STATUS_CHANGE", row.boardId, { from: cur, to: next });
+              toast(`${row.boardId}: ${STATUS_LABELS[cur]} → ${STATUS_LABELS[next]}`, "ok");
+            } catch (err) {
+              toast(firebaseErrorUk(err), "err");
+            }
+          }
+        });
       } else if (crewId) {
         if (!can().editOps) return toast("Недостатньо прав для зміни екіпажу", "err");
         openModal(
@@ -1173,40 +1213,63 @@
           async () => {
             const val = ($("mSlId").value || "").trim();
             const patch = { starlinkId: val || null, starlinkType: val ? $("mSlType").value : null };
-            await updateRecord("uavs", row.id, patch, "UAV_STARLINK_CHANGE", row.boardId, patch);
+            await updateRecord("uavs", row.id, patch, "UAV_STARLINK_UPDATE", row.boardId, patch);
             toast(val ? `Starlink ${val} прив'язано до ${row.boardId}` : `Starlink знято з ${row.boardId}`, "ok");
           }
         );
       } else if (delId) {
-        if (!can().deleteRec) return toast("Недостатньо прав для видалення", "err");
+        if (!can().deleteRec) return toast("Недостатньо прав для видалення борту", "err");
         openModal(
           "Видалення борту",
-          `<p class="text-slate-300">Видалити борт <span class="font-mono text-red-300">${esc(row.boardId)}</span>?</p>`,
+          `<p class="text-slate-300">Видалити борт <span class="font-mono text-red-300 font-semibold">${esc(row.boardId)}</span> з реєстру?</p>`,
           async () => {
             await deleteRecord("uavs", row.id, row.boardId);
             toast(`Борт ${row.boardId} видалено`, "info");
-          }
+          },
+          "Видалити"
         );
       }
     };
 
-    async function changeWeaponStatus(weapon, nextStatus) {
-      if (!can().editOps) return toast("Недостатньо прав для зміни статусу зброї", "err");
+    async function changeWeaponStatus(weapon, nextStatus, selectEl = null) {
+      if (!can().editOps) {
+        if (selectEl) selectEl.value = STATUS_ORDER.includes(weapon.status) ? weapon.status : "ok";
+        return toast("Недостатньо прав для зміни статусу зброї", "err");
+      }
       const prevStatus = STATUS_ORDER.includes(weapon.status) ? weapon.status : "ok";
       if (prevStatus === nextStatus) return;
-      try {
-        await updateRecord(
-          "weapons",
-          weapon.id,
-          { status: nextStatus },
-          "WEAPON_STATUS_CHANGE",
-          weapon.serial || weapon.id,
-          { serial: weapon.serial, from: prevStatus, to: nextStatus, fromLabel: WEAPON_STATUS_LABELS[prevStatus], toLabel: WEAPON_STATUS_LABELS[nextStatus] }
-        );
-        toast(`${weapon.serial}: ${WEAPON_STATUS_LABELS[prevStatus]} → ${WEAPON_STATUS_LABELS[nextStatus]}`, "ok");
-      } catch (err) {
-        toast(firebaseErrorUk(err), "err");
-      }
+      confirmStatusModal({
+        entityLabel: "Одиниця зброї",
+        idLabel: `${weapon.serial} (${weapon.model || ""})`,
+        fromStatus: prevStatus,
+        toStatus: nextStatus,
+        labelsMap: WEAPON_STATUS_LABELS,
+        onConfirm: async () => {
+          try {
+            await updateRecord(
+              "weapons",
+              weapon.id,
+              { status: nextStatus },
+              "WEAPON_STATUS_CHANGE",
+              weapon.serial || weapon.id,
+              {
+                serial: weapon.serial,
+                from: prevStatus,
+                to: nextStatus,
+                fromLabel: WEAPON_STATUS_LABELS[prevStatus],
+                toLabel: WEAPON_STATUS_LABELS[nextStatus]
+              }
+            );
+            toast(`${weapon.serial}: ${WEAPON_STATUS_LABELS[prevStatus]} → ${WEAPON_STATUS_LABELS[nextStatus]}`, "ok");
+          } catch (err) {
+            if (selectEl) selectEl.value = prevStatus;
+            toast(firebaseErrorUk(err), "err");
+          }
+        },
+        onCancel: () => {
+          if (selectEl) selectEl.value = prevStatus;
+        }
+      });
     }
 
     $("weaponsBody").onclick = async (e) => {
@@ -1235,7 +1298,7 @@
       if (!sel) return;
       const w = state.weapons.find((x) => x.id === sel.dataset.wStatus);
       if (!w) return;
-      await changeWeaponStatus(w, sel.value);
+      await changeWeaponStatus(w, sel.value, sel);
     };
 
     $("personnelBody").onclick = (e) => {
@@ -1258,12 +1321,12 @@
         });
       }
     };
-
-    $("modalClose").onclick = closeModal;
-    $("modalCancel").onclick = closeModal;
+    $("modalClose").onclick = () => closeModal(true);
+    $("modalCancel").onclick = () => closeModal(true);
     $("modalSave").onclick = async () => {
-      if (state.modalSaveFn) await state.modalSaveFn();
-      closeModal();
+      const fn = state.modalSaveFn;
+      closeModal(false);
+      if (fn) await fn();
     };
 
     // Export / Import
