@@ -404,7 +404,6 @@
                 <th class="py-3.5 px-4">Звання / Посада</th>
                 <th class="py-3.5 px-4">Екіпаж</th>
                 <th class="py-3.5 px-4">Роль RBAC</th>
-                <th class="py-3.5 px-4 text-right">Керування роллю</th>
               </tr>
             </thead>
             <tbody id="personnelBody" class="divide-y divide-slate-800/70 text-sm"></tbody>
@@ -673,6 +672,35 @@
     </div>
   </div>
 
+  <!-- МОДАЛКА ЗМІНИ РОЛІ RBAC -->
+  <div id="roleModal" class="modal-backdrop hidden">
+    <div class="w-full max-w-md tactical-card holiday-card p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Зміна ролі RBAC</h3>
+        <button id="closeRoleModal" type="button" class="text-slate-400 hover:text-white text-lg leading-none">✕</button>
+      </div>
+      <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-1">
+        <div id="roleModalTarget" class="text-sm font-bold text-white">—</div>
+        <div id="roleModalScope" class="text-xs text-slate-400">—</div>
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Нова роль</label>
+        <select id="roleModalSelect" class="tactical-input w-full px-3.5 py-2.5 text-sm">
+          <option value="crew_member">Член екіпажу</option>
+          <option value="operator">Оператор</option>
+          <option value="moderator">Модератор</option>
+          <option value="deputy_commander">Заступник командира</option>
+          <option value="battalion_commander">Командир батальйону</option>
+          <option value="tech_admin">Технічний Адміністратор</option>
+        </select>
+      </div>
+      <div class="flex justify-end gap-2.5 pt-2">
+        <button id="cancelRoleModal" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200">Скасувати</button>
+        <button id="saveRoleModalBtn" type="button" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">Зберегти роль</button>
+      </div>
+    </div>
+  </div>
+
   <!-- МОДАЛКА RBAC -->
   <div id="rbacModal" class="modal-backdrop hidden">
     <div class="w-full max-w-lg tactical-card p-6 space-y-4">
@@ -764,7 +792,8 @@
       tickets: [],
       usersList: [],
       pendingStatus: null,
-      pendingCrew: null
+      pendingCrew: null,
+      pendingRole: null
     };
 
     function esc(v) {
@@ -1225,39 +1254,51 @@
       } catch (err) { toast(firebaseErrorUk(err), "err"); }
     };
 
-    // Таблиця Зброї
-    $("weaponsBody").onchange = (e) => {
-      const sel = e.target.closest("select[data-weapon-status]");
-      if (!sel) return;
-      const w = state.weapons.find((x) => x.id === sel.dataset.weaponStatus);
-      if (!w) return;
-      const chosen = sel.value;
-      sel.value = w.status;
-      openStatusModal({
-        col: "weapons", id: w.id, from: w.status, to: chosen,
-        kindLabel: "Одиниця зброї", targetLabel: `${w.serial} (${w.model})`, action: "WEAPON_STATUS_CHANGE"
-      });
+    // Ролі користувачів та особового складу через модальне вікно
+    function closeRoleModal() {
+      state.pendingRole = null;
+      $("roleModal").classList.add("hidden");
+    }
+
+    $("closeRoleModal").onclick = closeRoleModal;
+    $("cancelRoleModal").onclick = closeRoleModal;
+
+    $("personnelBody").onclick = (e) => {
+      const btn = e.target.closest("button[data-role-edit]");
+      if (!btn) return;
+      if (!canChangeRoles()) return toast("Недостатньо прав для зміни ролі", "err");
+
+      const targetType = btn.dataset.roleType; // "account" | "personnel"
+      const targetId = btn.dataset.roleId;
+      const currentRole = btn.dataset.roleCurrent || "crew_member";
+      const targetName = btn.dataset.roleName || "Користувач";
+
+      state.pendingRole = { targetType, targetId, targetName };
+      $("roleModalTarget").textContent = targetName;
+      $("roleModalScope").textContent = targetType === "account"
+        ? "Оновлюється роль акаунту (users/{uid})"
+        : "Оновлюється роль у картці особового складу (personnel/{id})";
+      $("roleModalSelect").value = currentRole;
+      $("roleModal").classList.remove("hidden");
     };
 
-    $("weaponsBody").onclick = async (e) => {
-      const delBtn = e.target.closest("button[data-weapon-del]");
-      if (!delBtn) return;
-      const w = state.weapons.find((x) => x.id === delBtn.dataset.weaponDel);
+    $("saveRoleModalBtn").onclick = async () => {
+      if (!state.pendingRole || !canChangeRoles()) return;
+      const nextRole = $("roleModalSelect").value;
+      const { targetType, targetId, targetName } = state.pendingRole;
       try {
-        await deleteDoc(doc(db, "weapons", delBtn.dataset.weaponDel));
-        await writeLog("WEAPONS_DELETE", w?.serial || delBtn.dataset.weaponDel, {});
-        toast("Зброю видалено", "ok");
-      } catch (err) { toast(firebaseErrorUk(err), "err"); }
-    };
-
-    // Ролі користувачів
-    $("personnelBody").onchange = async (e) => {
-      const sel = e.target.closest("select[data-user-role]");
-      if (!sel || !canChangeRoles()) return;
-      try {
-        await setDoc(doc(db, "users", sel.dataset.userRole), { role: sel.value, updatedAt: serverTimestamp() }, { merge: true });
-        toast("Роль оновлено", "ok");
-      } catch (err) { toast(firebaseErrorUk(err), "err"); }
+        if (targetType === "account") {
+          await setDoc(doc(db, "users", targetId), { role: nextRole, updatedAt: serverTimestamp() }, { merge: true });
+          toast("Роль акаунту оновлено", "ok");
+        } else {
+          await updateDoc(doc(db, "personnel", targetId), { role: nextRole, updatedAt: serverTimestamp() });
+          toast("Роль у картці особового складу оновлено", "ok");
+        }
+        await writeLog("PERSONNEL_UPDATE", targetName, { role: nextRole });
+        closeRoleModal();
+      } catch (err) {
+        toast(firebaseErrorUk(err), "err");
+      }
     };
 
     // Форми додавання
@@ -1520,6 +1561,7 @@
       }));
 
       const personnelRows = (state.personnel || []).map((p) => ({
+        id: p.id,
         uid: p.userUid || p.uid || null,
         name: p.name || p.fullName || "—",
         rank: p.rank || (p.callsign ? `Позивний: ${p.callsign}` : "—"),
@@ -1539,9 +1581,10 @@
         return [p.name, p.rank, p.crew, p.role].some((x) => String(x || "").toLowerCase().includes(q));
       });
 
+      const canEditRole = canChangeRoles();
       $("personnelBody").innerHTML = list.length ? list.map((p) => {
         const rm = ROLE_META[p.role] || ROLE_META.crew_member;
-        const canChangeRole = canChangeRoles() && p.uid;
+        const editId = p.source === "account" ? p.uid : p.id;
         return `
           <tr class="hover:bg-slate-900/45">
             <td class="py-3 px-4 font-semibold text-white">
@@ -1550,17 +1593,25 @@
             </td>
             <td class="py-3 px-4 text-xs text-slate-300">${esc(p.rank || "—")}</td>
             <td class="py-3 px-4 text-xs text-slate-300">${esc(p.crew || "—")}</td>
-            <td class="py-3 px-4"><span class="px-2.5 py-0.5 rounded-full text-xs bg-slate-800 text-amber-200">${esc(rm.label)}</span></td>
-            <td class="py-3 px-4 text-right">
-              ${canChangeRole ? `
-                <select class="tactical-input h-8 px-2 text-xs" data-user-role="${p.uid}">
-                  ${Object.entries(ROLE_META).map(([k, v]) => `<option value="${k}" ${p.role === k ? "selected" : ""}>${v.label}</option>`).join("")}
-                </select>
-              ` : `<span class="text-xs text-slate-500">—</span>`}
+            <td class="py-3 px-4">
+              ${canEditRole && editId ? `
+                <button
+                  type="button"
+                  data-role-edit="1"
+                  data-role-type="${p.source}"
+                  data-role-id="${esc(editId)}"
+                  data-role-current="${esc(p.role || "crew_member")}"
+                  data-role-name="${esc(p.name)}"
+                  class="px-2.5 py-1 rounded-full text-xs bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-400/30 transition-colors cursor-pointer"
+                  title="Натисніть, щоб змінити роль"
+                >${esc(rm.label)} ✎</button>
+              ` : `
+                <span class="px-2.5 py-0.5 rounded-full text-xs bg-slate-800 text-amber-200">${esc(rm.label)}</span>
+              `}
             </td>
           </tr>
         `;
-      }).join("") : `<tr><td colspan="5" class="py-8 text-center text-slate-500 text-sm">Особовий склад порожній</td></tr>`;
+      }).join("") : `<tr><td colspan="4" class="py-8 text-center text-slate-500 text-sm">Особовий склад порожній</td></tr>`;
     }
     onAuthStateChanged(auth, async (user) => {
       if (!user) {
