@@ -5,1695 +5,544 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Засоби Взводу БпЛА — Система обліку</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: "class",
-      theme: {
-        extend: {
-          colors: {
-            obsidian: "#070b14",
-            panel: "#0d1424",
-            frost: "#e2e8f0"
-          }
-        }
-      }
-    };
-  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
       color-scheme: dark;
     }
     body {
-      background:
-        radial-gradient(circle at 12% 8%, rgba(250, 204, 21, 0.08), transparent 36%),
-        radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.10), transparent 40%),
-        radial-gradient(circle at 50% 100%, rgba(16, 185, 129, 0.07), transparent 45%),
-        #060a13;
-      color: #e2e8f0;
-      min-height: 100vh;
-      overflow-x: hidden;
-    }
-    .grid-bg {
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      background-color: #060a13;
       background-image:
         linear-gradient(to right, rgba(148, 163, 184, 0.05) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
-      background-size: 32px 32px;
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px),
+        radial-gradient(circle at 50% 0%, rgba(37, 99, 235, 0.14), transparent 55%);
+      background-size: 36px 36px, 36px 36px, 100% 100%;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+    .tactical-card {
+      background: rgba(11, 18, 32, 0.9);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 1rem;
+    }
+    .holiday-card {
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(251, 191, 36, 0.12);
     }
     #snowCanvas {
       position: fixed;
       inset: 0;
-      width: 100vw;
-      height: 100vh;
+      width: 100%;
+      height: 100%;
       pointer-events: none;
-      z-index: 30;
-    }
-    .garland {
-      display: flex;
-      justify-content: space-around;
-      align-items: center;
-      padding: 4px 12px 0;
-      pointer-events: none;
-    }
-    .bulb {
-      width: 8px;
-      height: 8px;
-      border-radius: 9999px;
-      animation: twinkle 2.2s infinite ease-in-out;
-    }
-    .bulb:nth-child(4n+1) { background: #f87171; box-shadow: 0 0 8px #f87171; animation-delay: 0s; }
-    .bulb:nth-child(4n+2) { background: #facc15; box-shadow: 0 0 8px #facc15; animation-delay: .5s; }
-    .bulb:nth-child(4n+3) { background: #34d399; box-shadow: 0 0 8px #34d399; animation-delay: 1s; }
-    .bulb:nth-child(4n+4) { background: #60a5fa; box-shadow: 0 0 8px #60a5fa; animation-delay: 1.5s; }
-    @keyframes twinkle {
-      0%, 100% { opacity: 0.45; transform: scale(0.9); }
-      50% { opacity: 1; transform: scale(1.18); }
-    }
-    .tactical-card {
-      background: linear-gradient(180deg, rgba(15, 23, 42, 0.92), rgba(9, 15, 29, 0.95));
-      border: 1px solid rgba(148, 163, 184, 0.16);
-      border-radius: 1.15rem;
-      box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-    }
-    .holiday-card {
-      border-color: rgba(250, 204, 21, 0.28);
-      box-shadow: 0 18px 45px -24px rgba(250, 204, 21, 0.22), inset 0 1px 0 rgba(254, 240, 138, 0.12);
-    }
-    .tactical-input {
-      background: rgba(7, 12, 24, 0.85);
-      border: 1px solid rgba(148, 163, 184, 0.22);
-      border-radius: 0.75rem;
-      color: #f1f5f9;
-      outline: none;
-      transition: border-color .15s ease, box-shadow .15s ease;
-    }
-    .tactical-input:focus {
-      border-color: rgba(96, 165, 250, 0.7);
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16);
-    }
-    .nav-btn {
-      padding: 0.55rem 0.95rem;
-      border-radius: 0.8rem;
-      font-size: 0.82rem;
-      font-weight: 600;
-      color: #94a3b8;
-      border: 1px solid transparent;
-      transition: all .15s ease;
-      white-space: nowrap;
-    }
-    .nav-btn:hover {
-      color: #f8fafc;
-      background: rgba(30, 41, 59, 0.65);
-    }
-    .nav-btn.active {
-      color: #fef08a;
-      background: linear-gradient(135deg, rgba(30, 58, 138, 0.55), rgba(15, 118, 110, 0.35));
-      border-color: rgba(250, 204, 21, 0.35);
-    }
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-      padding: 0.25rem 0.65rem;
-      border-radius: 9999px;
-      font-size: 0.74rem;
-      font-weight: 700;
-      border: 1px solid transparent;
-      cursor: pointer;
-      transition: transform .12s ease, filter .12s ease;
-    }
-    .status-pill:hover { transform: translateY(-1px); filter: brightness(1.08); }
-    .status-ok { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.38); }
-    .status-reserve { background: rgba(59, 130, 246, 0.16); color: #93c5fd; border-color: rgba(59, 130, 246, 0.38); }
-    .status-repair { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border-color: rgba(245, 158, 11, 0.38); }
-    .status-lost { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border-color: rgba(239, 68, 68, 0.38); }
-    .crew-pill {
-      display: inline-flex;
-      align-items: center;
-      padding: 0.25rem 0.7rem;
-      border-radius: 9999px;
-      font-size: 0.75rem;
-      font-weight: 600;
-      background: rgba(30, 41, 59, 0.85);
-      color: #e2e8f0;
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      cursor: pointer;
-      transition: all .14s ease;
-    }
-    .crew-pill:hover {
-      border-color: rgba(250, 204, 21, 0.5);
-      color: #fef08a;
-    }
-    .status-select-inline {
-      appearance: none;
-      -webkit-appearance: none;
-      padding-right: 1.5rem;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23cbd5e1' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 0.45rem center;
-    }
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 60;
-      background: rgba(2, 6, 23, 0.78);
-      backdrop-filter: blur(6px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 1rem;
+      z-index: 5;
     }
     .toast-box {
       position: fixed;
       right: 1rem;
       bottom: 1rem;
-      z-index: 80;
+      z-index: 100;
       display: flex;
       flex-direction: column;
       gap: 0.5rem;
-      max-width: 24rem;
+      max-width: min(92vw, 24rem);
     }
   </style>
 </head>
-<body class="grid-bg relative">
+<body class="overflow-x-hidden">
+  <!-- Декоративний шар снігу та сповіщень -->
   <canvas id="snowCanvas"></canvas>
   <div id="toastContainer" class="toast-box"></div>
 
+  <!-- Банер автооновлення Electron -->
+  <div id="updateBanner" role="status" aria-live="polite" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[90] w-[min(92vw,36rem)] tactical-card holiday-card px-4 py-3 flex items-center justify-between gap-3 shadow-2xl border border-amber-400/30">
+    <div class="min-w-0 text-xs">
+      <div id="updateTitle" class="font-bold text-amber-200 truncate">Доступне оновлення</div>
+      <div id="updateSub" class="text-slate-300 truncate">Підготовка...</div>
+      <div id="updateProgressWrap" class="hidden mt-1.5 h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+        <div id="updateProgressBar" class="h-full w-0 bg-emerald-400 transition-all duration-200"></div>
+      </div>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <button id="updateActionBtn" type="button" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-bold transition">Оновити</button>
+      <button id="updateDismissBtn" type="button" aria-label="Закрити" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition">✕</button>
+    </div>
+  </div>
+
   <!-- ЕКРАН АВТОРИЗАЦІЇ -->
-  <section id="authScreen" class="relative z-40 min-h-screen flex items-center justify-center p-4">
-    <div class="w-full max-w-md tactical-card holiday-card p-7">
-      <div class="flex items-center gap-3 mb-5">
-        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500/25 via-amber-400/20 to-sky-500/25 border border-amber-300/35 flex items-center justify-center text-2xl">
-          🎄
-        </div>
+  <main id="authScreen" class="relative z-10 min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md tactical-card holiday-card p-6 sm:p-8 space-y-5">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-emerald-500 flex items-center justify-center text-xl shadow-lg">🎄</div>
         <div>
           <div class="text-[11px] font-bold uppercase tracking-widest text-amber-300">Firebase Live · RBAC</div>
-          <h1 class="text-xl font-bold text-white">Засоби Взводу БпЛА</h1>
+          <h1 class="text-xl font-extrabold text-white">Засоби Взводу БпЛА</h1>
         </div>
       </div>
 
-      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-950/80 border border-slate-800 mb-5">
-        <button id="tabLogin" type="button" class="py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white">Вхід</button>
-        <button id="tabRegister" type="button" class="py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white">Реєстрація</button>
+      <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-900/90 border border-slate-800">
+        <button id="tabLogin" type="button" class="py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white transition">Вхід</button>
+        <button id="tabRegister" type="button" class="py-2 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition">Реєстрація</button>
       </div>
 
-      <form id="authForm" class="space-y-3.5">
-        <div id="registerFields" class="hidden space-y-3">
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">ПІБ *</label>
-            <input id="regFullName" type="text" placeholder="Іваненко Іван Іванович" class="tactical-input w-full px-3.5 py-2.5 text-sm" />
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Позивний</label>
-              <input id="regCallsign" type="text" placeholder="Сокіл" class="tactical-input w-full px-3.5 py-2.5 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Підрозділ / Екіпаж</label>
-              <input id="regUnit" type="text" placeholder="ВБпС БЗ" class="tactical-input w-full px-3.5 py-2.5 text-sm" />
-            </div>
-          </div>
-        </div>
-
+      <form id="authForm" class="space-y-4">
         <div>
-          <label class="block text-xs text-slate-400 mb-1">Email</label>
-          <input id="authEmail" type="email" required autocomplete="email" placeholder="operator@unit.ua" class="tactical-input w-full px-3.5 py-2.5 text-sm" />
+          <label for="authEmail" class="block text-xs font-semibold text-slate-300 mb-1.5">Email</label>
+          <input id="authEmail" type="email" required value="operator@unit.ua" placeholder="operator@unit.ua" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-slate-800 text-sm text-white focus:outline-none focus:border-blue-500" />
         </div>
         <div>
-          <label class="block text-xs text-slate-400 mb-1">Пароль</label>
-          <input id="authPassword" type="password" required autocomplete="current-password" placeholder="••••••••" class="tactical-input w-full px-3.5 py-2.5 text-sm" />
+          <label for="authPassword" class="block text-xs font-semibold text-slate-300 mb-1.5">Пароль</label>
+          <input id="authPassword" type="password" required value="••••••••" placeholder="Мінімум 6 символів" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-slate-800 text-sm text-white focus:outline-none focus:border-blue-500" />
         </div>
-
-        <button id="authSubmit" type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-emerald-600 hover:brightness-110 text-white text-sm font-semibold shadow-lg transition-all">
-          Увійти
-        </button>
+        <div id="authError" class="hidden text-xs text-rose-300 bg-rose-950/60 border border-rose-500/30 rounded-xl px-3 py-2"></div>
+        <button id="authSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-500 hover:opacity-95 text-white text-sm font-bold transition">Увійти</button>
       </form>
 
-      <div id="authError" class="hidden mt-4 p-3 rounded-xl bg-red-500/15 border border-red-500/35 text-xs text-red-200"></div>
+      <div class="pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+        <span id="envBadge">WEB MODE</span>
+        <button id="demoPreviewBtn" type="button" class="text-amber-300 hover:underline">Демо-режим інтерфейсу</button>
+      </div>
     </div>
-  </section>
+  </main>
 
-  <!-- ОСНОВНИЙ ДОДАТОК -->
-  <div id="mainApp" class="hidden relative z-40">
-    <div class="garland" aria-hidden="true">
-      <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
-      <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
-      <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
-    </div>
-
-    <header class="sticky top-0 z-40 backdrop-blur-xl bg-slate-950/80 border-b border-slate-800/90">
-      <div class="w-full px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+  <!-- ОСНОВНИЙ ІНТЕРФЕЙС -->
+  <div id="appShell" class="hidden relative z-10 min-h-screen flex flex-col">
+    <header class="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/85 backdrop-blur-md">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500/25 to-amber-400/25 border border-amber-300/35 flex items-center justify-center text-xl">
-            🎄
-          </div>
+          <span class="text-2xl">🛸</span>
           <div>
             <div class="flex items-center gap-2">
-              <span class="font-bold tracking-wide text-white text-sm sm:text-base">Засоби Взводу БпЛА</span>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">FIREBASE LIVE</span>
+              <span class="font-extrabold text-white text-sm sm:text-base">Засоби Взводу БпЛА</span>
+              <span id="desktopBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">DESKTOP APP</span>
             </div>
-            <p class="text-[11px] text-slate-400">З Новим роком! Єдина система обліку БпЛА, Starlink, зброї та кадрів</p>
+            <div id="userMeta" class="text-xs text-slate-400">Оператор · RBAC</div>
           </div>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-          <select id="platformScope" class="tactical-input h-9 px-3 text-xs font-semibold">
-            <option value="ALL">Всі платформи</option>
-            <option value="VAMPIRE">ВАМПІР</option>
-            <option value="VYRIY_15_PRO">ВИРІЙ 15 PRO</option>
-          </select>
-
-          <button id="snowToggleBtn" type="button" class="h-9 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-sky-200 transition-colors">
-            ❄️ Сніг
-          </button>
-
-          <button id="rbacInfoBtn" type="button" class="h-9 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-amber-200 transition-colors">
-            Права RBAC
-          </button>
-
-          <button id="headerProfileBtn" type="button" class="flex items-center gap-2.5 pl-1.5 pr-3 py-1 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/90 transition-colors text-left">
-            <div id="headerAvatarWrap" class="w-7 h-7 rounded-lg bg-blue-600/30 border border-blue-400/40 flex items-center justify-center text-xs font-bold text-blue-200 overflow-hidden">
-              ОВ
-            </div>
-            <div class="leading-tight">
-              <div id="headerUserName" class="text-xs font-semibold text-white max-w-[140px] truncate">Користувач</div>
-              <div id="headerUserRole" class="text-[10px] text-amber-300/90">Роль</div>
-            </div>
-          </button>
-
-          <button id="logoutBtn" type="button" class="h-9 px-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-xs font-semibold text-rose-200 transition-colors">
-            Вийти
-          </button>
-        </div>
-      </div>
-
-      <nav class="w-full px-4 sm:px-6 lg:px-8 pb-2.5 flex items-center gap-1.5 overflow-x-auto">
-        <button class="nav-btn active" data-tab="overview">Огляд / KPI</button>
-        <button class="nav-btn" data-tab="registry">Реєстр БпЛА <span id="badgeUavs" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-slate-800 text-slate-200">0</span></button>
-        <button class="nav-btn" data-tab="weapons">Облік Зброї <span id="badgeWeapons" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-slate-800 text-slate-200">0</span></button>
-        <button class="nav-btn" data-tab="personnel">Особовий склад <span id="badgePersonnel" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-slate-800 text-slate-200">0</span></button>
-        <button class="nav-btn" data-tab="ops" data-perm="edit">Додати / Передача</button>
-        <button class="nav-btn" data-tab="logs" data-perm="logs">Журнал змін</button>
-        <button class="nav-btn" data-tab="support">Підтримка <span id="badgeTickets" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-amber-500/20 text-amber-200">0</span></button>
-        <button class="nav-btn" data-tab="profile">👤 Кабінет</button>
-      </nav>
-    </header>
-
-    <main class="w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-      <!-- Святковий банер -->
-      <div id="holidayBanner" class="tactical-card holiday-card px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3 text-sm">
-          <span class="text-xl">✨</span>
-          <span class="text-amber-100"><strong class="text-amber-300">З прийдешнім Новим роком!</strong> Дякуємо воїнам за службу, точність і міцний тил.</span>
         </div>
         <div class="flex items-center gap-2">
-          <span class="text-xs text-emerald-300 font-semibold">🎄 Слава Україні!</span>
-          <button id="closeBannerBtn" type="button" class="text-xs text-slate-400 hover:text-white px-2 py-1">✕</button>
+          <button id="checkUpdateBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-200 text-xs font-semibold transition">Перевірити оновлення</button>
+          <button id="logoutBtn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/30 text-rose-200 text-xs font-semibold transition">Вийти</button>
         </div>
       </div>
+    </header>
 
-      <!-- ВКЛАДКА: ОГЛЯД -->
-      <section id="tab-overview" class="space-y-6">
-        <div class="grid grid-cols-2 lg:grid-cols-5 gap-4" id="kpiGrid"></div>
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div class="tactical-card p-5">
-            <h3 class="text-sm font-bold text-white mb-3">Розподіл БпЛА за статусами</h3>
-            <div id="statusBars" class="space-y-3"></div>
-          </div>
-          <div class="tactical-card p-5">
-            <h3 class="text-sm font-bold text-white mb-3">Активність Starlink та екіпажів</h3>
-            <div id="crewSummary" class="space-y-2.5 text-sm"></div>
-          </div>
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="tactical-card p-4">
+          <div class="text-xs text-slate-400">БпЛА в строю</div>
+          <div id="kpiUav" class="text-2xl font-extrabold text-white mt-1">0</div>
+        </div>
+        <div class="tactical-card p-4">
+          <div class="text-xs text-slate-400">Озброєння</div>
+          <div id="kpiWeapons" class="text-2xl font-extrabold text-white mt-1">0</div>
+        </div>
+        <div class="tactical-card p-4">
+          <div class="text-xs text-slate-400">Особовий склад</div>
+          <div id="kpiCrew" class="text-2xl font-extrabold text-white mt-1">0</div>
+        </div>
+        <div class="tactical-card p-4">
+          <div class="text-xs text-slate-400">Статус синхронізації</div>
+          <div id="kpiSync" class="text-sm font-bold text-emerald-300 mt-2">Готово</div>
         </div>
       </section>
 
-      <!-- ВКЛАДКА: РЕЄСТР БпЛА -->
-      <section id="tab-registry" class="hidden space-y-4">
-        <div class="tactical-card p-4 flex flex-wrap items-center gap-3">
-          <input id="uavSearch" type="text" placeholder="Пошук за ID борту, екіпажем, Starlink або примітками..." class="tactical-input flex-1 min-w-[220px] px-3.5 py-2 text-sm" />
-          <select id="uavStatusFilter" class="tactical-input h-10 px-3 text-xs font-semibold">
-            <option value="ALL">Всі статуси</option>
-            <option value="ok">У строю</option>
-            <option value="reserve">Резерв</option>
-            <option value="repair">В ремонті</option>
-            <option value="lost">Втрачено</option>
-          </select>
-          <select id="uavStarlinkFilter" class="tactical-input h-10 px-3 text-xs font-semibold">
-            <option value="ALL">Starlink: усі</option>
-            <option value="WITH">Зі Starlink</option>
-            <option value="WITHOUT">Без Starlink</option>
-          </select>
+      <section class="tactical-card p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-white uppercase tracking-wider">Журнал подій та оновлень</h2>
+          <span class="text-xs text-slate-400">Локальний перегляд</span>
         </div>
-
-        <div class="tactical-card overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
-                <th class="py-3.5 px-4">ID Борту</th>
-                <th class="py-3.5 px-4">Платформа</th>
-                <th class="py-3.5 px-4">Статус</th>
-                <th class="py-3.5 px-4">Екіпаж</th>
-                <th class="py-3.5 px-4">Starlink</th>
-                <th class="py-3.5 px-4">Примітки</th>
-                <th class="py-3.5 px-4 text-right">Дії</th>
-              </tr>
-            </thead>
-            <tbody id="registryBody" class="divide-y divide-slate-800/70 text-sm"></tbody>
-          </table>
+        <div id="activityFeed" class="text-xs text-slate-300 space-y-2">
+          <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">Система обліку готова до роботи. Для повної синхронізації з Firestore увійдіть під обліковим записом підрозділу.</div>
         </div>
       </section>
 
-      <!-- ВКЛАДКА: ОБЛІК ЗБРОЇ -->
-      <section id="tab-weapons" class="hidden space-y-4">
-        <div class="tactical-card p-4 flex flex-wrap items-center gap-3">
-          <input id="weaponSearch" type="text" placeholder="Пошук за номером, моделлю або закріпленим бійцем..." class="tactical-input flex-1 min-w-[220px] px-3.5 py-2 text-sm" />
-          <select id="weaponStatusFilter" class="tactical-input h-10 px-3 text-xs font-semibold">
-            <option value="ALL">Всі статуси</option>
-            <option value="ok">У строю</option>
-            <option value="reserve">Резерв</option>
-            <option value="repair">В ремонті</option>
-            <option value="lost">Втрачено</option>
-          </select>
+      <section class="tactical-card p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-white uppercase tracking-wider">Останні мої дії</h2>
+          <span class="text-xs text-slate-400">Кабінет</span>
         </div>
-
-        <div class="tactical-card overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
-                <th class="py-3.5 px-4">Серійний №</th>
-                <th class="py-3.5 px-4">Модель</th>
-                <th class="py-3.5 px-4">Статус</th>
-                <th class="py-3.5 px-4">Закріплено за</th>
-                <th class="py-3.5 px-4 text-right">Дії</th>
-              </tr>
-            </thead>
-            <tbody id="weaponsBody" class="divide-y divide-slate-800/70 text-sm"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- ВКЛАДКА: ОСОБОВИЙ СКЛАД -->
-      <section id="tab-personnel" class="hidden space-y-4">
-        <div class="tactical-card p-4 flex flex-wrap items-center gap-3">
-          <input id="personnelSearch" type="text" placeholder="Пошук за ПІБ, позивним, екіпажем або роллю..." class="tactical-input flex-1 min-w-[220px] px-3.5 py-2 text-sm" />
-        </div>
-        <div class="tactical-card overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
-                <th class="py-3.5 px-4">ПІБ / Позивний</th>
-                <th class="py-3.5 px-4">Звання / Посада</th>
-                <th class="py-3.5 px-4">Екіпаж</th>
-                <th class="py-3.5 px-4">Роль RBAC</th>
-              </tr>
-            </thead>
-            <tbody id="personnelBody" class="divide-y divide-slate-800/70 text-sm"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- ВКЛАДКА: ДОДАТИ / ПЕРЕДАЧА -->
-      <section id="tab-ops" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <form id="addUavForm" class="tactical-card p-5 space-y-3">
-          <h3 class="text-sm font-bold text-white">Додати борт БпЛА</h3>
-          <input id="uavBoardId" type="text" required placeholder="ID борту (напр. VMP-025)" class="tactical-input w-full px-3 py-2 text-sm" />
-          <select id="uavPlatform" class="tactical-input w-full px-3 py-2 text-sm">
-            <option value="VAMPIRE">ВАМПІР</option>
-            <option value="VYRIY_15_PRO">ВИРІЙ 15 PRO</option>
-          </select>
-          <select id="uavStatus" class="tactical-input w-full px-3 py-2 text-sm">
-            <option value="ok">У строю</option>
-            <option value="reserve">Резерв</option>
-            <option value="repair">В ремонті</option>
-            <option value="lost">Втрачено</option>
-          </select>
-          <input id="uavCrew" type="text" placeholder="Екіпаж (напр. Шипшина)" class="tactical-input w-full px-3 py-2 text-sm" />
-          <div class="grid grid-cols-2 gap-2">
-            <input id="uavStarlinkId" type="text" placeholder="Starlink ID" class="tactical-input w-full px-3 py-2 text-sm" />
-            <input id="uavStarlinkType" type="text" placeholder="Тип (Mini / Gen 3)" class="tactical-input w-full px-3 py-2 text-sm" />
-          </div>
-          <input id="uavNotes" type="text" placeholder="Примітки" class="tactical-input w-full px-3 py-2 text-sm" />
-          <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold">Зберегти борт</button>
-        </form>
-
-        <form id="addWeaponForm" class="tactical-card p-5 space-y-3">
-          <h3 class="text-sm font-bold text-white">Додати одиницю зброї</h3>
-          <input id="weaponSerial" type="text" required placeholder="Серійний №" class="tactical-input w-full px-3 py-2 text-sm" />
-          <input id="weaponModel" type="text" required placeholder="Модель (напр. АК-74)" class="tactical-input w-full px-3 py-2 text-sm" />
-          <select id="weaponStatus" class="tactical-input w-full px-3 py-2 text-sm">
-            <option value="ok">У строю</option>
-            <option value="reserve">Резерв</option>
-            <option value="repair">В ремонті</option>
-            <option value="lost">Втрачено</option>
-          </select>
-          <input id="weaponHolder" type="text" placeholder="Закріплено за (ПІБ / екіпаж)" class="tactical-input w-full px-3 py-2 text-sm" />
-          <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">Додати зброю</button>
-        </form>
-
-        <form id="addPersonForm" class="tactical-card p-5 space-y-3">
-          <h3 class="text-sm font-bold text-white">Додати в особовий склад</h3>
-          <input id="personName" type="text" required placeholder="ПІБ / Позивний" class="tactical-input w-full px-3 py-2 text-sm" />
-          <input id="personRank" type="text" placeholder="Звання / Посада" class="tactical-input w-full px-3 py-2 text-sm" />
-          <input id="personCrew" type="text" placeholder="Екіпаж" class="tactical-input w-full px-3 py-2 text-sm" />
-          <select id="personRole" class="tactical-input w-full px-3 py-2 text-sm">
-            <option value="crew_member">Член екіпажу</option>
-            <option value="operator">Оператор</option>
-            <option value="moderator">Модератор</option>
-            <option value="deputy_commander">Заступник командира</option>
-            <option value="battalion_commander">Командир батальйону</option>
-            <option value="tech_admin">Технічний адміністратор</option>
-          </select>
-          <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-sm font-semibold">Додати бійця</button>
-        </form>
-      </section>
-
-      <!-- ВКЛАДКА: ЖУРНАЛ ЗМІН -->
-      <section id="tab-logs" class="hidden space-y-4">
-        <div class="tactical-card overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
-                <th class="py-3.5 px-4">Дія</th>
-                <th class="py-3.5 px-4">Об'єкт</th>
-                <th class="py-3.5 px-4">Оператор</th>
-                <th class="py-3.5 px-4">Деталі</th>
-              </tr>
-            </thead>
-            <tbody id="logsBody" class="divide-y divide-slate-800/70 text-sm"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- ВКЛАДКА: ПІДТРИМКА -->
-      <section id="tab-support" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <form id="supportForm" class="tactical-card holiday-card p-5 space-y-3.5 h-fit">
-          <h3 class="text-sm font-bold text-amber-200">❄️ Нове звернення у підтримку</h3>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Тема *</label>
-            <input id="supSubject" type="text" required placeholder="Напр. Помилка доступу або Starlink" class="tactical-input w-full px-3 py-2 text-sm" />
-          </div>
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Категорія</label>
-              <select id="supCategory" class="tactical-input w-full px-3 py-2 text-sm">
-                <option value="access">Доступ / Ролі</option>
-                <option value="hardware">БпЛА / Starlink</option>
-                <option value="weapons">Облік зброї</option>
-                <option value="bug">Помилка сайту</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Пріоритет</label>
-              <select id="supPriority" class="tactical-input w-full px-3 py-2 text-sm">
-                <option value="normal">Звичайний</option>
-                <option value="high">Високий</option>
-                <option value="critical">Критичний</option>
-              </select>
-            </div>
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Опис проблеми *</label>
-            <textarea id="supMessage" rows="4" required placeholder="Опишіть, що сталося, ID борту або скріншот/деталі..." class="tactical-input w-full px-3 py-2 text-sm"></textarea>
-          </div>
-          <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:brightness-110 text-slate-950 text-sm font-bold">
-            Надіслати звернення
-          </button>
-        </form>
-
-        <div class="lg:col-span-2 tactical-card p-5 space-y-3">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-bold text-white">Історія звернень</h3>
-            <span class="text-xs text-slate-400">Оновлюється в реальному часі</span>
-          </div>
-          <div id="supportList" class="space-y-3"></div>
-        </div>
-      </section>
-
-      <!-- ВКЛАДКА: ОСОБИСТИЙ КАБІНЕТ -->
-      <section id="tab-profile" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div class="tactical-card holiday-card p-6 space-y-5">
-          <div class="flex items-center gap-4">
-            <div id="profileAvatarWrap" class="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-600/35 to-emerald-500/30 border border-amber-300/40 flex items-center justify-center text-xl font-bold text-white overflow-hidden shrink-0">
-              ОВ
-            </div>
-            <div class="min-w-0">
-              <div id="profileFullNameText" class="text-base font-bold text-white truncate">ПІБ</div>
-              <div id="profileCallsignText" class="text-xs text-amber-300 font-semibold truncate">Позивний: —</div>
-              <span id="profileRoleBadge" class="inline-block mt-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-500/20 text-blue-200 border border-blue-400/30">Роль</span>
-            </div>
-          </div>
-
-          <div class="space-y-2.5 text-xs border-t border-slate-800 pt-4">
-            <div class="flex justify-between gap-2">
-              <span class="text-slate-400">Email</span>
-              <span id="profileEmailText" class="text-slate-200 font-medium truncate">—</span>
-            </div>
-            <div class="flex justify-between gap-2">
-              <span class="text-slate-400">Підрозділ / Екіпаж</span>
-              <span id="profileUnitText" class="text-slate-200 font-medium">—</span>
-            </div>
-            <div class="flex justify-between items-center gap-2">
-              <span class="text-slate-400">UID Firebase</span>
-              <button id="copyUidBtn" type="button" class="font-mono text-sky-300 hover:underline truncate max-w-[180px]" title="Скопіювати UID">—</button>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-3 pt-1">
-            <div class="p-3.5 rounded-xl bg-slate-950/75 border border-slate-800 text-center">
-              <div class="text-[11px] text-slate-400">Дій у журналі</div>
-              <div id="profileLogsCount" class="text-xl font-bold text-emerald-300 mt-0.5">0</div>
-            </div>
-            <div class="p-3.5 rounded-xl bg-slate-950/75 border border-slate-800 text-center">
-              <div class="text-[11px] text-slate-400">Бортів екіпажу</div>
-              <div id="profileCrewUavsCount" class="text-xl font-bold text-sky-300 mt-0.5">0</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="lg:col-span-2 space-y-5">
-          <form id="profileForm" class="tactical-card p-6 space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 class="text-sm font-bold text-white">❄️ Налаштування профілю</h3>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs text-slate-400 mb-1">ПІБ *</label>
-                <input id="profFullNameInput" type="text" required class="tactical-input w-full px-3.5 py-2.5 text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs text-slate-400 mb-1">Позивний</label>
-                <input id="profCallsignInput" type="text" placeholder="Напр. Доцент" class="tactical-input w-full px-3.5 py-2.5 text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs text-slate-400 mb-1">Підрозділ / Екіпаж</label>
-                <input id="profUnitInput" type="text" placeholder="Напр. Шипшина" class="tactical-input w-full px-3.5 py-2.5 text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs text-slate-400 mb-1">Аватарка (URL зображення)</label>
-                <div class="flex gap-2">
-                  <input id="profAvatarInput" type="url" placeholder="https://..." class="tactical-input flex-1 px-3.5 py-2.5 text-sm" />
-                  <button id="clearAvatarBtn" type="button" class="px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-300">Очистити</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
-              <span class="text-xs text-slate-400">Роль RBAC змінює лише Технічний Адміністратор.</span>
-              <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold">
-                Зберегти профіль
-              </button>
-            </div>
-          </form>
-
-          <div class="tactical-card p-6 space-y-3">
-            <div class="flex items-center justify-between">
-              <h3 class="text-sm font-bold text-white">Останні мої дії</h3>
-              <button id="openLogsFromProfileBtn" type="button" class="text-xs text-sky-300 hover:underline">Відкрити повний журнал</button>
-            </div>
-            <div id="recentMyLogs" class="space-y-2"></div>
-          </div>
-        </div>
+        <div id="myActionsFeed" class="text-xs text-slate-300 space-y-2"></div>
       </section>
     </main>
   </div>
 
-  <!-- МОДАЛКА ПІДТВЕРДЖЕННЯ ЗМІНИ СТАТУСУ -->
-  <div id="confirmStatusModal" class="modal-backdrop hidden">
-    <div class="w-full max-w-md tactical-card holiday-card p-6 space-y-5">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-white">Підтвердження зміни статусу</h3>
-        <button id="closeStatusModal" type="button" class="text-slate-400 hover:text-white text-lg leading-none">✕</button>
-      </div>
-
-      <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-3.5">
-        <div class="flex items-center justify-between gap-3">
-          <span id="statusModalKind" class="text-xs text-slate-400">Об'єкт</span>
-          <span id="statusModalTarget" class="text-sm font-bold text-white text-right">—</span>
-        </div>
-        <div class="flex items-center justify-center gap-3 pt-1">
-          <span id="statusModalFrom" class="status-pill status-ok">У строю</span>
-          <span class="text-slate-500 font-bold">→</span>
-          <span id="statusModalTo" class="status-pill status-reserve">Резерв</span>
-        </div>
-      </div>
-
-      <div class="space-y-2">
-        <div class="text-xs text-slate-400">Оберіть новий статус:</div>
-        <div id="statusModalChoices" class="grid grid-cols-2 gap-2"></div>
-      </div>
-
-      <p class="text-xs text-slate-400 leading-relaxed">
-        Ця дія буде зафіксована в журналі змін. Підтвердити оновлення?
-      </p>
-
-      <div class="flex justify-end gap-2.5">
-        <button id="cancelStatusModal" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200">Закрити</button>
-        <button id="confirmStatusBtn" type="button" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white">Підтвердити зміну</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- МОДАЛКА ЗМІНИ ЕКІПАЖУ -->
-  <div id="crewModal" class="modal-backdrop hidden">
-    <div class="w-full max-w-md tactical-card p-6 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-white">Зміна екіпажу борту</h3>
-        <button id="closeCrewModal" type="button" class="text-slate-400 hover:text-white text-lg leading-none">✕</button>
-      </div>
-      <div id="crewModalTarget" class="text-sm font-semibold text-amber-200"></div>
-      <div>
-        <label class="block text-xs text-slate-400 mb-1">Новий екіпаж</label>
-        <input id="crewModalInput" type="text" placeholder="Напр. Шипшина" class="tactical-input w-full px-3.5 py-2.5 text-sm" />
-      </div>
-      <div class="flex justify-end gap-2.5 pt-2">
-        <button id="cancelCrewModal" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200">Скасувати</button>
-        <button id="saveCrewModalBtn" type="button" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white">Зберегти</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- МОДАЛКА ЗМІНИ РОЛІ RBAC -->
-  <div id="roleModal" class="modal-backdrop hidden">
-    <div class="w-full max-w-md tactical-card holiday-card p-6 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-white">Зміна ролі RBAC</h3>
-        <button id="closeRoleModal" type="button" class="text-slate-400 hover:text-white text-lg leading-none">✕</button>
-      </div>
-      <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-1">
-        <div id="roleModalTarget" class="text-sm font-bold text-white">—</div>
-        <div id="roleModalScope" class="text-xs text-slate-400">—</div>
-      </div>
-      <div>
-        <label class="block text-xs text-slate-400 mb-1">Нова роль</label>
-        <select id="roleModalSelect" class="tactical-input w-full px-3.5 py-2.5 text-sm">
-          <option value="crew_member">Член екіпажу</option>
-          <option value="operator">Оператор</option>
-          <option value="moderator">Модератор</option>
-          <option value="deputy_commander">Заступник командира</option>
-          <option value="battalion_commander">Командир батальйону</option>
-          <option value="tech_admin">Технічний Адміністратор</option>
-        </select>
-      </div>
-      <div class="flex justify-end gap-2.5 pt-2">
-        <button id="cancelRoleModal" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200">Скасувати</button>
-        <button id="saveRoleModalBtn" type="button" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">Зберегти роль</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- МОДАЛКА RBAC -->
-  <div id="rbacModal" class="modal-backdrop hidden">
-    <div class="w-full max-w-lg tactical-card p-6 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-white">Матриця прав RBAC</h3>
-        <button id="closeRbacModal" type="button" class="text-slate-400 hover:text-white text-lg leading-none">✕</button>
-      </div>
-      <div class="space-y-2 text-xs">
-        <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800"><strong class="text-amber-300">Технічний адміністратор:</strong> повний доступ, ролі, видалення.</div>
-        <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800"><strong class="text-emerald-300">Командир / Заступник:</strong> керування операціями, кадрами, зверненнями, журнал.</div>
-        <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800"><strong class="text-sky-300">Модератор:</strong> облік, кадри, звернення, журнал.</div>
-        <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800"><strong class="text-indigo-300">Оператор:</strong> додавання/оновлення БпЛА та зброї, журнал, підтримка.</div>
-        <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800"><strong class="text-slate-200">Член екіпажу:</strong> перегляд реєстрів, власний кабінет, звернення у підтримку.</div>
-      </div>
-    </div>
-  </div>
-
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import {
-      getAuth, onAuthStateChanged, signInWithEmailAndPassword,
-      createUserWithEmailAndPassword, signOut, updateProfile
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import {
-      getFirestore, collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc,
-      onSnapshot, query, orderBy, limit, serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyB9Q7kKh0N9SzpIKMe7FxSJxs_CIPtAxlM",
-      authDomain: "vampire-uav-system.firebaseapp.com",
-      projectId: "vampire-uav-system",
-      storageBucket: "vampire-uav-system.firebasestorage.app",
-      messagingSenderId: "885490985836",
-      appId: "1:885490985836:web:e4de483586e5be56eb6149",
-      measurementId: "G-LERC1FV43P"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
-
+  <script>
     const $ = (id) => document.getElementById(id);
 
-    const ROLE_META = {
-      tech_admin: { label: "Технічний Адміністратор", level: 6 },
-      battalion_commander: { label: "Командир батальйону", level: 5 },
-      deputy_commander: { label: "Заступник командира", level: 4 },
-      moderator: { label: "Модератор", level: 3 },
-      operator: { label: "Оператор", level: 2 },
-      crew_member: { label: "Член екіпажу", level: 1 }
-    };
-
-    const STATUS_META = {
-      ok: { label: "У строю", cls: "status-ok" },
-      reserve: { label: "Резерв", cls: "status-reserve" },
-      repair: { label: "В ремонті", cls: "status-repair" },
-      lost: { label: "Втрачено", cls: "status-lost" }
-    };
-
-    const ACTION_LABELS = {
-      UAV_CREATE: { label: "Додано борт", cls: "status-ok" },
-      UAV_UPDATE: { label: "Оновлено борт", cls: "status-reserve" },
-      UAV_STATUS_CHANGE: { label: "Зміна статусу БпЛА", cls: "status-repair" },
-      UAV_DELETE: { label: "Видалено борт", cls: "status-lost" },
-      WEAPONS_CREATE: { label: "Додано зброю", cls: "status-ok" },
-      WEAPON_CREATE: { label: "Додано зброю", cls: "status-ok" },
-      WEAPONS_UPDATE: { label: "Оновлено зброю", cls: "status-reserve" },
-      WEAPON_STATUS_CHANGE: { label: "Зміна статусу зброї", cls: "status-repair" },
-      WEAPONS_DELETE: { label: "Видалено зброю", cls: "status-lost" },
-      PERSONNEL_CREATE: { label: "Додано бійця", cls: "status-ok" },
-      PERSONNEL_UPDATE: { label: "Оновлено бійця", cls: "status-reserve" },
-      SUPPORT_TICKET_CREATE: { label: "Звернення у підтримку", cls: "status-reserve" }
-    };
-
-    const state = {
-      tab: "overview",
-      scope: "ALL",
-      authMode: "login",
-      unsubs: [],
-      profile: {
-        name: "Оператор", fullName: "Оператор", callsign: "",
-        email: "", unit: "", avatarUrl: "", role: "crew_member", uid: ""
-      },
-      rows: [],
-      weapons: [],
-      personnel: [],
-      logs: [],
-      tickets: [],
-      usersList: [],
-      pendingStatus: null,
-      pendingCrew: null,
-      pendingRole: null
-    };
-
-    function esc(v) {
-      return String(v ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function isSafeUrl(url) {
-      try {
-        const u = new URL(url);
-        return u.protocol === "https:" || u.protocol === "http:";
-      } catch {
-        return false;
-      }
-    }
-
-    function initials(name) {
-      const parts = String(name || "ОВ").trim().split(/\s+/);
-      return ((parts[0]?.[0] || "") + (parts[1]?.[0] || "")).toUpperCase() || "ОВ";
-    }
-
-    function toast(msg, type = "info") {
-      const colors = {
-        ok: "bg-emerald-950/95 border-emerald-500/50 text-emerald-200",
-        err: "bg-rose-950/95 border-rose-500/50 text-rose-200",
-        info: "bg-slate-900/95 border-sky-500/50 text-sky-100"
-      };
+    function showToast(message, type = "info") {
+      const container = $("toastContainer");
+      if (!container) return;
       const el = document.createElement("div");
-      el.className = `px-4 py-2.5 rounded-xl border text-xs font-semibold shadow-xl ${colors[type] || colors.info}`;
-      el.textContent = msg;
-      $("toastContainer").appendChild(el);
-      setTimeout(() => el.remove(), 3400);
+      const palette = type === "error"
+        ? "bg-rose-950/95 border-rose-500/40 text-rose-100"
+        : "bg-slate-900/95 border-emerald-500/40 text-emerald-100";
+      el.className = `px-4 py-2.5 rounded-xl border text-xs font-medium shadow-xl ${palette}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 4000);
     }
 
-    function firebaseErrorUk(err) {
-      const code = String(err?.code || "").toLowerCase();
-      if (code.includes("api-key-not-valid")) {
-        return "Невалідний Firebase API Key. Вкажіть справжній ключ у firebaseConfig (Firebase Console → Project settings).";
-      }
-      const map = {
-        "auth/invalid-credential": "Невірний email або пароль.",
-        "auth/email-already-in-use": "Цей email уже зареєстровано.",
-        "auth/weak-password": "Пароль має містити щонайменше 6 символів.",
-        "permission-denied": "Недостатньо прав RBAC для цієї дії."
-      };
-      return map[code] || err?.message || "Помилка запиту до Firebase.";
-    }
+    // Легкий снігопад без блокування кліків
+    (function initSnow() {
+      const canvas = $("snowCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
 
-    function copyText(text) {
-      if (!text) return;
-      navigator.clipboard?.writeText(text).then(() => toast("Скопійовано", "ok")).catch(() => toast("Не вдалося скопіювати", "err"));
-    }
-
-    function canEditOps() {
-      return ["tech_admin", "battalion_commander", "deputy_commander", "moderator", "operator"].includes(state.profile.role);
-    }
-    function canManagePersonnel() {
-      return ["tech_admin", "battalion_commander", "deputy_commander", "moderator"].includes(state.profile.role);
-    }
-    function canChangeRoles() {
-      return ["tech_admin", "battalion_commander", "deputy_commander", "moderator"].includes(state.profile.role);
-    }
-    function canDeleteRecords() {
-      return ["tech_admin", "battalion_commander", "deputy_commander"].includes(state.profile.role);
-    }
-    function canViewLogs() {
-      return state.profile.role !== "crew_member";
-    }
-    function canManageTickets() {
-      return ["tech_admin", "battalion_commander", "deputy_commander", "moderator"].includes(state.profile.role);
-    }
-
-    function renderAvatar(wrap, url, name) {
-      if (url && isSafeUrl(url)) {
-        wrap.innerHTML = `<img src="${esc(url)}" alt="${esc(name)}" class="w-full h-full object-cover" onerror="this.remove()" />`;
-      } else {
-        wrap.textContent = initials(name);
-      }
-    }
-
-    function formatDetails(details) {
-      if (!details || typeof details !== "object") return "—";
-      if (details.from && details.to) {
-        const fromLbl = STATUS_META[details.from]?.label || details.from;
-        const toLbl = STATUS_META[details.to]?.label || details.to;
-        return `Статус: ${fromLbl} → ${toLbl}`;
-      }
-      const parts = [];
-      if (details.model) parts.push(`Модель: ${details.model}`);
-      if (details.platform) parts.push(`Платформа: ${details.platform}`);
-      if (details.crew) parts.push(`Екіпаж: ${details.crew}`);
-      if (details.holder) parts.push(`Закріплено: ${String(details.holder).replace(/,\s*$/, "")}`);
-      if (details.status && STATUS_META[details.status]) parts.push(`Статус: ${STATUS_META[details.status].label}`);
-      if (details.category) parts.push(`Категорія: ${details.category}`);
-      if (details.priority) parts.push(`Пріоритет: ${details.priority}`);
-      return parts.length ? parts.join(" · ") : "—";
-    }
-
-    function applyPerms() {
-      document.querySelectorAll("[data-perm='edit']").forEach((el) => {
-        el.classList.toggle("hidden", !canEditOps());
-      });
-      document.querySelectorAll("[data-perm='logs']").forEach((el) => {
-        el.classList.toggle("hidden", !canViewLogs());
-      });
-    }
-
-    function renderHeader() {
-      const roleMeta = ROLE_META[state.profile.role] || ROLE_META.crew_member;
-      $("headerUserName").textContent = state.profile.fullName || state.profile.name || "Користувач";
-      $("headerUserRole").textContent = roleMeta.label;
-      renderAvatar($("headerAvatarWrap"), state.profile.avatarUrl, state.profile.fullName || state.profile.name);
-      $("badgeUavs").textContent = state.rows.length;
-      $("badgeWeapons").textContent = state.weapons.length;
-      $("badgePersonnel").textContent = state.personnel.length;
-      const openTickets = state.tickets.filter((t) => t.status !== "resolved").length;
-      $("badgeTickets").textContent = openTickets;
-    }
-
-    function scopedUavs() {
-      if (state.scope === "ALL") return state.rows;
-      return state.rows.filter((r) => r.platform === state.scope);
-    }
-
-    function renderOverview() {
-      const uavs = scopedUavs();
-      const okCount = uavs.filter((r) => r.status === "ok").length;
-      const slCount = uavs.filter((r) => Boolean(r.starlinkId)).length;
-      const cards = [
-        { label: "Всього бортів", val: uavs.length, cls: "text-white" },
-        { label: "У строю", val: okCount, cls: "text-emerald-300" },
-        { label: "Зі Starlink", val: slCount, cls: "text-sky-300" },
-        { label: "Одиниць зброї", val: state.weapons.length, cls: "text-amber-300" },
-        { label: "Особовий склад", val: state.personnel.length, cls: "text-indigo-300" }
-      ];
-      $("kpiGrid").innerHTML = cards.map((c) => `
-        <div class="tactical-card p-4">
-          <div class="text-xs text-slate-400">${c.label}</div>
-          <div class="text-2xl font-bold mt-1 ${c.cls}">${c.val}</div>
-        </div>
-      `).join("");
-
-      $("statusBars").innerHTML = Object.entries(STATUS_META).map(([key, meta]) => {
-        const count = uavs.filter((r) => r.status === key).length;
-        const pct = uavs.length ? Math.round((count / uavs.length) * 100) : 0;
-        return `
-          <div>
-            <div class="flex justify-between text-xs mb-1">
-              <span class="text-slate-300 font-semibold">${meta.label}</span>
-              <span class="text-slate-400">${count} (${pct}%)</span>
-            </div>
-            <div class="h-2 rounded-full bg-slate-800 overflow-hidden">
-              <div class="h-full bg-blue-500" style="width:${pct}%"></div>
-            </div>
-          </div>
-        `;
-      }).join("");
-
-      const byCrew = {};
-      uavs.forEach((r) => {
-        const k = r.crew || "Без екіпажу";
-        byCrew[k] = (byCrew[k] || 0) + 1;
-      });
-      const crewEntries = Object.entries(byCrew).sort((a, b) => b[1] - a[1]).slice(0, 6);
-      $("crewSummary").innerHTML = crewEntries.length
-        ? crewEntries.map(([crew, count]) => `
-            <div class="flex justify-between items-center py-1.5 border-b border-slate-800/70">
-              <span class="text-slate-200 font-medium">${esc(crew)}</span>
-              <span class="px-2.5 py-0.5 rounded-full text-xs bg-slate-800 text-amber-200">${count} борт.</span>
-            </div>
-          `).join("")
-        : `<div class="text-slate-500 text-xs">Дані відсутні</div>`;
-    }
-
-    function renderRegistry() {
-      const q = ($("uavSearch").value || "").trim().toLowerCase();
-      const st = $("uavStatusFilter").value;
-      const sl = $("uavStarlinkFilter").value;
-      const list = scopedUavs().filter((r) => {
-        if (st !== "ALL" && r.status !== st) return false;
-        if (sl === "WITH" && !r.starlinkId) return false;
-        if (sl === "WITHOUT" && r.starlinkId) return false;
-        if (!q) return true;
-        return [r.boardId, r.crew, r.starlinkId, r.notes, r.platform].some((x) => String(x || "").toLowerCase().includes(q));
-      });
-
-      $("registryBody").innerHTML = list.length ? list.map((r) => {
-        const sm = STATUS_META[r.status] || STATUS_META.reserve;
-        return `
-          <tr class="hover:bg-slate-900/45">
-            <td class="py-3 px-4 font-bold text-white">${esc(r.boardId)}</td>
-            <td class="py-3 px-4 text-xs text-slate-300">${r.platform === "VYRIY_15_PRO" ? "ВИРІЙ 15 PRO" : "ВАМПІР"}</td>
-            <td class="py-3 px-4">
-              <button type="button" class="status-pill ${sm.cls}" data-uav-status="${r.id}">${sm.label}</button>
-            </td>
-            <td class="py-3 px-4">
-              <button type="button" class="crew-pill" data-uav-crew="${r.id}">${esc(r.crew || "Призначити")}</button>
-            </td>
-            <td class="py-3 px-4 text-xs font-mono text-sky-300">${r.starlinkId ? `${esc(r.starlinkId)} ${r.starlinkType ? `(${esc(r.starlinkType)})` : ""}` : "—"}</td>
-            <td class="py-3 px-4 text-xs text-slate-400 max-w-[220px] truncate">${esc(r.notes || "—")}</td>
-            <td class="py-3 px-4 text-right">
-              ${canDeleteRecords() ? `<button type="button" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 text-xs font-semibold" data-uav-del="${r.id}">Видалити</button>` : ""}
-            </td>
-          </tr>
-        `;
-      }).join("") : `<tr><td colspan="7" class="py-8 text-center text-slate-500 text-sm">Записів не знайдено</td></tr>`;
-    }
-
-    function renderWeapons() {
-      const q = ($("weaponSearch").value || "").trim().toLowerCase();
-      const st = $("weaponStatusFilter").value;
-      const list = state.weapons.filter((w) => {
-        if (st !== "ALL" && w.status !== st) return false;
-        if (!q) return true;
-        return [w.serial, w.model, w.holder].some((x) => String(x || "").toLowerCase().includes(q));
-      });
-
-      $("weaponsBody").innerHTML = list.length ? list.map((w) => {
-        const sm = STATUS_META[w.status] || STATUS_META.reserve;
-        const options = Object.entries(STATUS_META)
-          .map(([k, m]) => `<option value="${k}" ${w.status === k ? "selected" : ""}>${m.label}</option>`)
-          .join("");
-        return `
-          <tr class="hover:bg-slate-900/45">
-            <td class="py-3 px-4 font-mono font-semibold text-white">${esc(w.serial)}</td>
-            <td class="py-3 px-4 text-slate-200">${esc(w.model)}</td>
-            <td class="py-3 px-4">
-              <select class="status-pill status-select-inline ${sm.cls}" data-weapon-status="${w.id}">${options}</select>
-            </td>
-            <td class="py-3 px-4 text-xs text-slate-300">${esc(w.holder || "—")}</td>
-            <td class="py-3 px-4 text-right">
-              ${canDeleteRecords() ? `<button type="button" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 text-xs font-semibold" data-weapon-del="${w.id}">Видалити</button>` : ""}
-            </td>
-          </tr>
-        `;
-      }).join("") : `<tr><td colspan="5" class="py-8 text-center text-slate-500 text-sm">Зброї не знайдено</td></tr>`;
-    }
-
-    function renderLogs() {
-      if (!canViewLogs()) {
-        $("logsBody").innerHTML = `<tr><td colspan="4" class="py-8 text-center text-slate-500">Недостатньо прав для перегляду журналу</td></tr>`;
-        return;
-      }
-      $("logsBody").innerHTML = state.logs.length ? state.logs.map((l) => {
-        const act = ACTION_LABELS[l.action] || { label: l.action || "Дія", cls: "status-reserve" };
-        return `
-          <tr class="hover:bg-slate-900/45">
-            <td class="py-3 px-4"><span class="status-pill ${act.cls}">${esc(act.label)}</span></td>
-            <td class="py-3 px-4 font-semibold text-white">${esc(l.targetId || "—")}</td>
-            <td class="py-3 px-4 text-xs text-slate-300">${esc(l.actorEmail || "—")}</td>
-            <td class="py-3 px-4 text-xs text-slate-400">${esc(formatDetails(l.details))}</td>
-          </tr>
-        `;
-      }).join("") : `<tr><td colspan="4" class="py-8 text-center text-slate-500">Записів журналу немає</td></tr>`;
-    }
-
-    function renderRecentLogs() {
-      const mine = state.logs.filter((l) => l.actorUid === state.profile.uid || l.actorEmail === state.profile.email).slice(0, 6);
-      $("recentMyLogs").innerHTML = mine.length ? mine.map((l) => {
-        const act = ACTION_LABELS[l.action] || { label: l.action || "Дія", cls: "status-reserve" };
-        return `
-          <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-950/75 border border-slate-800 text-xs">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="status-pill ${act.cls}">${esc(act.label)}</span>
-              <span class="font-semibold text-white truncate">${esc(l.targetId || "")}</span>
-            </div>
-            <span class="text-slate-400 truncate">${esc(formatDetails(l.details))}</span>
-          </div>
-        `;
-      }).join("") : `<div class="text-xs text-slate-500">Поки що немає зафіксованих дій.</div>`;
-    }
-
-    function renderSupport() {
-      const statusMap = {
-        open: { label: "Відкрито", cls: "status-repair" },
-        in_progress: { label: "В роботі", cls: "status-reserve" },
-        resolved: { label: "Вирішено", cls: "status-ok" }
-      };
-      $("supportList").innerHTML = state.tickets.length ? state.tickets.map((t) => {
-        const sm = statusMap[t.status] || statusMap.open;
-        return `
-          <div class="p-4 rounded-2xl bg-slate-950/75 border border-slate-800 space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="font-bold text-white text-sm">${esc(t.subject)}</div>
-              <span class="status-pill ${sm.cls}">${sm.label}</span>
-            </div>
-            <p class="text-xs text-slate-300 leading-relaxed">${esc(t.message)}</p>
-            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 pt-1">
-              <span>Автор: ${esc(t.authorName || t.authorEmail || "—")} · ${esc(t.category || "")}</span>
-              ${canManageTickets() ? `
-                <div class="flex gap-1.5">
-                  <button type="button" class="px-2.5 py-1 rounded-lg bg-blue-500/20 text-blue-200 font-semibold" data-ticket-status="${t.id}" data-next="in_progress">В роботі</button>
-                  <button type="button" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-200 font-semibold" data-ticket-status="${t.id}" data-next="resolved">Вирішено</button>
-                </div>
-              ` : ""}
-            </div>
-          </div>
-        `;
-      }).join("") : `<div class="text-xs text-slate-500">Звернень поки немає.</div>`;
-    }
-
-    function renderProfile() {
-      const p = state.profile;
-      const rm = ROLE_META[p.role] || ROLE_META.crew_member;
-      renderAvatar($("profileAvatarWrap"), p.avatarUrl, p.fullName || p.name);
-      $("profileFullNameText").textContent = p.fullName || p.name || "Користувач";
-      $("profileCallsignText").textContent = `Позивний: ${p.callsign || "—"}`;
-      $("profileRoleBadge").textContent = rm.label;
-      $("profileEmailText").textContent = p.email || "—";
-      $("profileUnitText").textContent = p.unit || "—";
-      $("copyUidBtn").textContent = p.uid || "—";
-      $("copyUidBtn").onclick = () => copyText(p.uid);
-
-      $("profFullNameInput").value = p.fullName || p.name || "";
-      $("profCallsignInput").value = p.callsign || "";
-      $("profUnitInput").value = p.unit || "";
-      $("profAvatarInput").value = p.avatarUrl || "";
-
-      const myLogs = state.logs.filter((l) => l.actorUid === p.uid || l.actorEmail === p.email).length;
-      const crewUavs = p.unit ? state.rows.filter((r) => (r.crew || "").toLowerCase() === p.unit.toLowerCase()).length : 0;
-      $("profileLogsCount").textContent = myLogs;
-      $("profileCrewUavsCount").textContent = crewUavs;
-      renderRecentLogs();
-    }
-
-    function renderAll() {
-      applyPerms();
-      renderHeader();
-      renderOverview();
-      renderRegistry();
-      renderWeapons();
-      renderPersonnel();
-      renderLogs();
-      renderSupport();
-      renderProfile();
-    }
-
-    function setTab(tab) {
-      state.tab = tab;
-      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
-      document.querySelectorAll("main > section[id^='tab-']").forEach((s) => s.classList.toggle("hidden", s.id !== `tab-${tab}`));
-    }
-
-    document.querySelectorAll(".nav-btn").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
-    $("headerProfileBtn").onclick = () => setTab("profile");
-    $("openLogsFromProfileBtn").onclick = () => setTab("logs");
-    $("closeBannerBtn").onclick = () => $("holidayBanner").classList.add("hidden");
-    $("platformScope").onchange = (e) => { state.scope = e.target.value; renderAll(); };
-
-    ["uavSearch", "uavStatusFilter", "uavStarlinkFilter"].forEach((id) => $(id).addEventListener("input", renderRegistry));
-    ["weaponSearch", "weaponStatusFilter"].forEach((id) => $(id).addEventListener("input", renderWeapons));
-    $("personnelSearch").addEventListener("input", renderPersonnel);
-
-    // Модалка статусу
-    function updateStatusModalPreview() {
-      if (!state.pendingStatus) return;
-      const fromMeta = STATUS_META[state.pendingStatus.from] || STATUS_META.reserve;
-      const toMeta = STATUS_META[state.pendingStatus.to] || STATUS_META.ok;
-      $("statusModalFrom").className = `status-pill ${fromMeta.cls}`;
-      $("statusModalFrom").textContent = fromMeta.label;
-      $("statusModalTo").className = `status-pill ${toMeta.cls}`;
-      $("statusModalTo").textContent = toMeta.label;
-
-      $("statusModalChoices").innerHTML = Object.entries(STATUS_META).map(([k, m]) => `
-        <button type="button" data-pick-status="${k}" class="py-2 px-3 rounded-xl text-xs font-semibold border transition-all ${
-          state.pendingStatus.to === k
-            ? "bg-blue-600/30 border-amber-300 text-amber-200"
-            : "bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500"
-        }">${m.label}</button>
-      `).join("");
-
-      $("statusModalChoices").querySelectorAll("button[data-pick-status]").forEach((btn) => {
-        btn.onclick = () => {
-          state.pendingStatus.to = btn.dataset.pickStatus;
-          updateStatusModalPreview();
-        };
-      });
-    }
-
-    function openStatusModal(payload) {
-      if (!canEditOps()) return toast("Недостатньо прав RBAC для зміни статусу", "err");
-      state.pendingStatus = { ...payload };
-      $("statusModalKind").textContent = payload.kindLabel;
-      $("statusModalTarget").textContent = payload.targetLabel;
-      updateStatusModalPreview();
-      $("confirmStatusModal").classList.remove("hidden");
-    }
-
-    function closeStatusModal() {
-      state.pendingStatus = null;
-      $("confirmStatusModal").classList.add("hidden");
-    }
-
-    $("closeStatusModal").onclick = closeStatusModal;
-    $("cancelStatusModal").onclick = closeStatusModal;
-
-    $("confirmStatusBtn").onclick = async () => {
-      if (!state.pendingStatus) return;
-      const { col, id, from, to, targetLabel, action } = state.pendingStatus;
-      try {
-        await updateDoc(doc(db, col, id), { status: to, updatedAt: serverTimestamp(), updatedBy: auth.currentUser?.uid || null });
-        await writeLog(action, targetLabel, { from, to });
-        toast("Статус оновлено", "ok");
-        closeStatusModal();
-      } catch (err) {
-        toast(firebaseErrorUk(err), "err");
-      }
-    };
-
-    // Таблиця БпЛА
-    $("registryBody").onclick = async (e) => {
-      const statusBtn = e.target.closest("button[data-uav-status]");
-      if (statusBtn) {
-        const uav = state.rows.find((r) => r.id === statusBtn.dataset.uavStatus);
-        if (!uav) return;
-        const nextStatus = uav.status === "ok" ? "reserve" : "ok";
-        openStatusModal({
-          col: "uavs", id: uav.id, from: uav.status, to: nextStatus,
-          kindLabel: "Борт БпЛА", targetLabel: uav.boardId, action: "UAV_STATUS_CHANGE"
-        });
-        return;
-      }
-      const crewBtn = e.target.closest("button[data-uav-crew]");
-      if (crewBtn) {
-        if (!canEditOps()) return toast("Недостатньо прав для зміни екіпажу", "err");
-        const uav = state.rows.find((r) => r.id === crewBtn.dataset.uavCrew);
-        if (!uav) return;
-        state.pendingCrew = uav;
-        $("crewModalTarget").textContent = `Борт: ${uav.boardId}`;
-        $("crewModalInput").value = uav.crew || "";
-        $("crewModal").classList.remove("hidden");
-        return;
-      }
-      const delBtn = e.target.closest("button[data-uav-del]");
-      if (delBtn) {
-        const uav = state.rows.find((r) => r.id === delBtn.dataset.uavDel);
-        try {
-          await deleteDoc(doc(db, "uavs", delBtn.dataset.uavDel));
-          await writeLog("UAV_DELETE", uav?.boardId || delBtn.dataset.uavDel, {});
-          toast("Борт видалено", "ok");
-        } catch (err) { toast(firebaseErrorUk(err), "err"); }
-      }
-    };
-
-    $("closeCrewModal").onclick = () => $("crewModal").classList.add("hidden");
-    $("cancelCrewModal").onclick = () => $("crewModal").classList.add("hidden");
-    $("saveCrewModalBtn").onclick = async () => {
-      if (!state.pendingCrew) return;
-      const crew = ($("crewModalInput").value || "").trim();
-      try {
-        await updateDoc(doc(db, "uavs", state.pendingCrew.id), { crew, updatedAt: serverTimestamp(), updatedBy: auth.currentUser?.uid || null });
-        await writeLog("UAV_UPDATE", state.pendingCrew.boardId, { crew });
-        toast("Екіпаж оновлено", "ok");
-        $("crewModal").classList.add("hidden");
-      } catch (err) { toast(firebaseErrorUk(err), "err"); }
-    };
-
-    // Ролі користувачів та особового складу через модальне вікно
-    function closeRoleModal() {
-      state.pendingRole = null;
-      $("roleModal").classList.add("hidden");
-    }
-
-    $("closeRoleModal").onclick = closeRoleModal;
-    $("cancelRoleModal").onclick = closeRoleModal;
-
-    $("personnelBody").onclick = (e) => {
-      const btn = e.target.closest("button[data-role-edit]");
-      if (!btn) return;
-      if (!canChangeRoles()) return toast("Недостатньо прав для зміни ролі", "err");
-
-      const targetType = btn.dataset.roleType; // "account" | "personnel"
-      const targetId = btn.dataset.roleId;
-      const currentRole = btn.dataset.roleCurrent || "crew_member";
-      const targetName = btn.dataset.roleName || "Користувач";
-
-      state.pendingRole = { targetType, targetId, targetName };
-      $("roleModalTarget").textContent = targetName;
-      $("roleModalScope").textContent = targetType === "account"
-        ? "Оновлюється роль акаунту (users/{uid})"
-        : "Оновлюється роль у картці особового складу (personnel/{id})";
-      $("roleModalSelect").value = currentRole;
-      $("roleModal").classList.remove("hidden");
-    };
-
-    $("saveRoleModalBtn").onclick = async () => {
-      if (!state.pendingRole || !canChangeRoles()) return;
-      const nextRole = $("roleModalSelect").value;
-      const { targetType, targetId, targetName } = state.pendingRole;
-      try {
-        if (targetType === "account") {
-          await setDoc(doc(db, "users", targetId), { role: nextRole, updatedAt: serverTimestamp() }, { merge: true });
-          toast("Роль акаунту оновлено", "ok");
-        } else {
-          await updateDoc(doc(db, "personnel", targetId), { role: nextRole, updatedAt: serverTimestamp() });
-          toast("Роль у картці особового складу оновлено", "ok");
-        }
-        await writeLog("PERSONNEL_UPDATE", targetName, { role: nextRole });
-        closeRoleModal();
-      } catch (err) {
-        toast(firebaseErrorUk(err), "err");
-      }
-    };
-
-    // Форми додавання
-    async function writeLog(action, targetId, details) {
-      if (!auth.currentUser) return;
-      await addDoc(collection(db, "logs"), {
-        action, targetId: String(targetId || ""), details,
-        actorUid: auth.currentUser.uid, actorEmail: auth.currentUser.email, createdAt: serverTimestamp()
-      });
-    }
-
-    $("addUavForm").onsubmit = async (e) => {
-      e.preventDefault();
-      if (!canEditOps()) return toast("Недостатньо прав", "err");
-      const payload = {
-        boardId: $("uavBoardId").value.trim(),
-        platform: $("uavPlatform").value,
-        status: $("uavStatus").value,
-        crew: $("uavCrew").value.trim(),
-        starlinkId: $("uavStarlinkId").value.trim() || null,
-        starlinkType: $("uavStarlinkType").value.trim() || null,
-        notes: $("uavNotes").value.trim(),
-        updatedAt: serverTimestamp(),
-        updatedBy: auth.currentUser?.uid || null
-      };
-      try {
-        await addDoc(collection(db, "uavs"), payload);
-        await writeLog("UAV_CREATE", payload.boardId, payload);
-        e.target.reset();
-        toast("Борт додано", "ok");
-      } catch (err) { toast(firebaseErrorUk(err), "err"); }
-    };
-
-    $("addWeaponForm").onsubmit = async (e) => {
-      e.preventDefault();
-      if (!canEditOps()) return toast("Недостатньо прав", "err");
-      const payload = {
-        serial: $("weaponSerial").value.trim(),
-        model: $("weaponModel").value.trim(),
-        status: $("weaponStatus").value,
-        holder: $("weaponHolder").value.trim(),
-        updatedAt: serverTimestamp(),
-        updatedBy: auth.currentUser?.uid || null
-      };
-      try {
-        await addDoc(collection(db, "weapons"), payload);
-        await writeLog("WEAPONS_CREATE", payload.serial, payload);
-        e.target.reset();
-        toast("Зброю додано", "ok");
-      } catch (err) { toast(firebaseErrorUk(err), "err"); }
-    };
-
-    $("addPersonForm").onsubmit = async (e) => {
-      e.preventDefault();
-      if (!canManagePersonnel()) return toast("Недостатньо прав", "err");
-      const payload = {
-        name: $("personName").value.trim(),
-        rank: $("personRank").value.trim(),
-        crew: $("personCrew").value.trim(),
-        role: $("personRole").value,
-        updatedAt: serverTimestamp()
-      };
-      try {
-        await addDoc(collection(db, "personnel"), payload);
-        await writeLog("PERSONNEL_CREATE", payload.name, payload);
-        e.target.reset();
-        toast("Бійця додано", "ok");
-      } catch (err) { toast(firebaseErrorUk(err), "err"); }
-    };
-
-    // Профіль та аватарка
-    $("clearAvatarBtn").onclick = () => { $("profAvatarInput").value = ""; };
-    $("profileForm").onsubmit = async (e) => {
-      e.preventDefault();
-      if (!auth.currentUser) return;
-      const fullName = ($("profFullNameInput").value || "").trim();
-      const callsign = ($("profCallsignInput").value || "").trim();
-      const unit = ($("profUnitInput").value || "").trim();
-      const avatarUrl = ($("profAvatarInput").value || "").trim();
-      if (!fullName) return toast("Вкажіть ПІБ", "err");
-      if (avatarUrl && !isSafeUrl(avatarUrl)) return toast("Вкажіть коректне http(s) посилання на аватарку", "err");
-      const displayName = callsign ? `${fullName} (${callsign})` : fullName;
-      try {
-        await updateProfile(auth.currentUser, { displayName, photoURL: avatarUrl || null });
-        await setDoc(doc(db, "users", auth.currentUser.uid), {
-          name: displayName, fullName, callsign, unit, avatarUrl,
-          email: auth.currentUser.email, role: state.profile.role, updatedAt: serverTimestamp()
-        }, { merge: true });
-        state.profile = { ...state.profile, name: displayName, fullName, callsign, unit, avatarUrl };
-        renderAll();
-        toast("Профіль та аватарку збережено", "ok");
-      } catch (err) { toast(firebaseErrorUk(err), "err"); }
-    };
-
-    // Підтримка
-    $("supportForm").onsubmit = async (e) => {
-      e.preventDefault();
-      if (!auth.currentUser) return;
-      const subject = ($("supSubject").value || "").trim();
-      const message = ($("supMessage").value || "").trim();
-      const category = $("supCategory").value;
-      const priority = $("supPriority").value;
-      try {
-        await addDoc(collection(db, "support_tickets"), {
-          subject, message, category, priority, status: "open",
-          authorUid: auth.currentUser.uid,
-          authorEmail: auth.currentUser.email,
-          authorName: state.profile.fullName || state.profile.name || "Користувач",
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp()
-        });
-        await writeLog("SUPPORT_TICKET_CREATE", subject, { category, priority });
-        e.target.reset();
-        toast("Звернення надіслано", "ok");
-      } catch (err) { toast(firebaseErrorUk(err), "err"); }
-    };
-
-    $("supportList").onclick = async (e) => {
-      const btn = e.target.closest("button[data-ticket-status]");
-      if (!btn || !canManageTickets()) return;
-      try {
-        await updateDoc(doc(db, "support_tickets", btn.dataset.ticketStatus), {
-          status: btn.dataset.next,
-          updatedAt: serverTimestamp(),
-          resolvedBy: auth.currentUser?.email || null
-        });
-        toast("Статус звернення оновлено", "ok");
-      } catch (err) { toast(firebaseErrorUk(err), "err"); }
-    };
-
-    // RBAC модалка
-    $("rbacInfoBtn").onclick = () => $("rbacModal").classList.remove("hidden");
-    $("closeRbacModal").onclick = () => $("rbacModal").classList.add("hidden");
-
-    // Авторизація
-    $("tabLogin").onclick = () => {
-      state.authMode = "login";
-      $("tabLogin").className = "py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white";
-      $("tabRegister").className = "py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white";
-      $("registerFields").classList.add("hidden");
-      $("authSubmit").textContent = "Увійти";
-    };
-    $("tabRegister").onclick = () => {
-      state.authMode = "register";
-      $("tabRegister").className = "py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white";
-      $("tabLogin").className = "py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white";
-      $("registerFields").classList.remove("hidden");
-      $("authSubmit").textContent = "Зареєструватися";
-    };
-
-    $("authForm").onsubmit = async (e) => {
-      e.preventDefault();
-      $("authError").classList.add("hidden");
-      const email = $("authEmail").value.trim();
-      const password = $("authPassword").value;
-      try {
-        if (state.authMode === "register") {
-          const fullName = ($("regFullName").value || "").trim() || email.split("@")[0];
-          const callsign = ($("regCallsign").value || "").trim();
-          const unit = ($("regUnit").value || "").trim();
-          const cred = await createUserWithEmailAndPassword(auth, email, password);
-          const displayName = callsign ? `${fullName} (${callsign})` : fullName;
-          await updateProfile(cred.user, { displayName });
-          await setDoc(doc(db, "users", cred.user.uid), {
-            name: displayName, fullName, callsign, unit, avatarUrl: "",
-            email, role: "crew_member", createdAt: serverTimestamp()
-          });
-        } else {
-          await signInWithEmailAndPassword(auth, email, password);
-        }
-      } catch (err) {
-        $("authError").textContent = firebaseErrorUk(err);
-        $("authError").classList.remove("hidden");
-      }
-    };
-
-    $("logoutBtn").onclick = async () => {
-      state.unsubs.forEach((fn) => fn());
-      state.unsubs = [];
-      await signOut(auth);
-    };
-
-    function subscribeAll(uid) {
-      state.unsubs.forEach((fn) => fn());
-      state.unsubs = [];
-
-      const uSub = onSnapshot(collection(db, "uavs"), (snap) => {
-        state.rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-        renderAll();
-      }, (err) => toast(firebaseErrorUk(err), "err"));
-
-      const wSub = onSnapshot(collection(db, "weapons"), (snap) => {
-        state.weapons = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-        renderAll();
-      }, (err) => toast(firebaseErrorUk(err), "err"));
-
-      const pSub = onSnapshot(collection(db, "personnel"), (snap) => {
-        state.personnel = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-        renderAll();
-      }, (err) => toast(firebaseErrorUk(err), "err"));
-
-      const usersListSub = onSnapshot(collection(db, "users"), (snap) => {
-        state.usersList = snap.docs.map((d) => ({ id: d.id, uid: d.id, ...d.data() }));
-        renderPersonnel();
-      }, () => {
-        state.usersList = [];
-      });
-
-      const tSub = onSnapshot(collection(db, "support_tickets"), (snap) => {
-        state.tickets = snap.docs
-          .map((d) => ({ id: d.id, ...d.data() }))
-          .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-        renderHeader();
-        renderSupport();
-      }, () => {
-        state.tickets = [];
-        renderHeader();
-        renderSupport();
-      });
-
-      const lSub = onSnapshot(query(collection(db, "logs"), orderBy("createdAt", "desc"), limit(120)), (snap) => {
-        state.logs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-        renderLogs();
-        renderRecentLogs();
-        renderProfile();
-      }, () => {
-        state.logs = [];
-        renderLogs();
-      });
-
-      const userSub = onSnapshot(doc(db, "users", uid), (snap) => {
-        const data = snap.exists() ? snap.data() : {};
-        state.profile = {
-          uid,
-          email: auth.currentUser?.email || data.email || "",
-          fullName: data.fullName || data.name || auth.currentUser?.displayName || "Користувач",
-          name: data.name || data.fullName || auth.currentUser?.displayName || "Користувач",
-          callsign: data.callsign || "",
-          unit: data.unit || "",
-          avatarUrl: data.avatarUrl || auth.currentUser?.photoURL || "",
-          role: data.role || "crew_member"
-        };
-        renderAll();
-      }, (err) => toast(firebaseErrorUk(err), "err"));
-
-      state.unsubs.push(uSub, wSub, pSub, usersListSub, tSub, lSub, userSub);
-    }
-    function renderPersonnel() {
-      const q = ($("personnelSearch").value || "").trim().toLowerCase();
-
-      // Об'єднуємо зареєстрованих користувачів (users) та записи з особового складу (personnel),
-      // щоб не губити 19 записів із колекції personnel, коли users містить менше акаунтів.
-      const usersRows = (state.usersList || []).map((u) => ({
-        uid: u.uid || u.id,
-        name: u.fullName || u.name || u.email || u.id,
-        rank: u.callsign ? `Позивний: ${u.callsign}` : (u.email || "—"),
-        crew: u.unit || "—",
-        role: u.role || "crew_member",
-        source: "account"
+      let width = 0;
+      let height = 0;
+      const flakes = Array.from({ length: 36 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        r: 1 + Math.random() * 2,
+        v: 0.0006 + Math.random() * 0.0012,
+        drift: (Math.random() - 0.5) * 0.0006
       }));
 
-      const personnelRows = (state.personnel || []).map((p) => ({
-        id: p.id,
-        uid: p.userUid || p.uid || null,
-        name: p.name || p.fullName || "—",
-        rank: p.rank || (p.callsign ? `Позивний: ${p.callsign}` : "—"),
-        crew: p.crew || p.unit || "—",
-        role: p.role || "crew_member",
-        source: "personnel"
-      }));
-
-      const seenNames = new Set(usersRows.map((r) => String(r.name).trim().toLowerCase()));
-      const merged = [
-        ...usersRows,
-        ...personnelRows.filter((p) => !seenNames.has(String(p.name).trim().toLowerCase()))
-      ];
-
-      const list = merged.filter((p) => {
-        if (!q) return true;
-        return [p.name, p.rank, p.crew, p.role].some((x) => String(x || "").toLowerCase().includes(q));
-      });
-
-      const canEditRole = canChangeRoles();
-      $("personnelBody").innerHTML = list.length ? list.map((p) => {
-        const rm = ROLE_META[p.role] || ROLE_META.crew_member;
-        const editId = p.source === "account" ? p.uid : p.id;
-        return `
-          <tr class="hover:bg-slate-900/45">
-            <td class="py-3 px-4 font-semibold text-white">
-              ${esc(p.name)}
-              ${p.source === "account" ? `<span class="ml-2 px-1.5 py-0.5 rounded text-[10px] bg-sky-500/15 text-sky-300 border border-sky-500/30">Акаунт</span>` : ""}
-            </td>
-            <td class="py-3 px-4 text-xs text-slate-300">${esc(p.rank || "—")}</td>
-            <td class="py-3 px-4 text-xs text-slate-300">${esc(p.crew || "—")}</td>
-            <td class="py-3 px-4">
-              ${canEditRole && editId ? `
-                <button
-                  type="button"
-                  data-role-edit="1"
-                  data-role-type="${p.source}"
-                  data-role-id="${esc(editId)}"
-                  data-role-current="${esc(p.role || "crew_member")}"
-                  data-role-name="${esc(p.name)}"
-                  class="px-2.5 py-1 rounded-full text-xs bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-400/30 transition-colors cursor-pointer"
-                  title="Натисніть, щоб змінити роль"
-                >${esc(rm.label)} ✎</button>
-              ` : `
-                <span class="px-2.5 py-0.5 rounded-full text-xs bg-slate-800 text-amber-200">${esc(rm.label)}</span>
-              `}
-            </td>
-          </tr>
-        `;
-      }).join("") : `<tr><td colspan="4" class="py-8 text-center text-slate-500 text-sm">Особовий склад порожній</td></tr>`;
-    }
-    onAuthStateChanged(auth, async (user) => {
-      if (!user) {
-        state.unsubs.forEach((fn) => fn());
-        state.unsubs = [];
-        state.usersList = [];
-        state.rows = [];
-        state.weapons = [];
-        state.personnel = [];
-        state.logs = [];
-        state.tickets = [];
-        $("mainApp").classList.add("hidden");
-        $("authScreen").classList.remove("hidden");
-        return;
-      }
-
-      let data = {};
-      try {
-        const snap = await getDoc(doc(db, "users", user.uid));
-        data = snap.exists() ? snap.data() : {};
-      } catch (err) {
-        toast(firebaseErrorUk(err), "err");
-      }
-      state.profile = {
-        uid: user.uid,
-        email: user.email || "",
-        fullName: data.fullName || data.name || user.displayName || "Користувач",
-        name: data.name || data.fullName || user.displayName || "Користувач",
-        callsign: data.callsign || "",
-        unit: data.unit || "",
-        avatarUrl: data.avatarUrl || user.photoURL || "",
-        role: data.role || "crew_member"
+      const resize = () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
       };
-      $("authScreen").classList.add("hidden");
-      $("mainApp").classList.remove("hidden");
-      renderAll();
-      subscribeAll(user.uid);
-    });
+      resize();
+      window.addEventListener("resize", resize);
 
-    // Снігопад
-    const canvas = $("snowCanvas");
-    const ctx = canvas.getContext("2d");
-    let snowEnabled = true;
-    let flakes = Array.from({ length: 65 }, () => ({
-      x: Math.random() * window.innerWidth,
-      y: Math.random() * window.innerHeight,
-      r: 1 + Math.random() * 2.2,
-      v: 0.5 + Math.random() * 1.1,
-      drift: (Math.random() - 0.5) * 0.5
-    }));
-
-    function resizeSnow() {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    }
-    window.addEventListener("resize", resizeSnow);
-    resizeSnow();
-
-    $("snowToggleBtn").onclick = () => {
-      snowEnabled = !snowEnabled;
-      $("snowToggleBtn").classList.toggle("opacity-50", !snowEnabled);
-      if (!snowEnabled) ctx.clearRect(0, 0, canvas.width, canvas.height);
-    };
-
-    function tickSnow() {
-      if (snowEnabled) {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = "rgba(226, 232, 240, 0.72)";
+      const tickSnow = () => {
+        ctx.clearRect(0, 0, width, height);
+        ctx.fillStyle = "rgba(226, 232, 240, 0.35)";
         for (const f of flakes) {
-          ctx.beginPath();
-          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-          ctx.fill();
           f.y += f.v;
           f.x += f.drift;
-          if (f.y > canvas.height) { f.y = -5; f.x = Math.random() * canvas.width; }
-          if (f.x > canvas.width) f.x = 0;
-          if (f.x < 0) f.x = canvas.width;
+          if (f.y > 1) {
+            f.y = -0.02;
+            f.x = Math.random();
+          }
+          if (f.x > 1) f.x = 0;
+          if (f.x < 0) f.x = 1;
+          ctx.beginPath();
+          ctx.arc(f.x * width, f.y * height, f.r, 0, Math.PI * 2);
+          ctx.fill();
         }
-      }
+        requestAnimationFrame(tickSnow);
+      };
       requestAnimationFrame(tickSnow);
+    })();
+
+    // Перемикання вкладок входу/реєстрації та демо-перегляд
+    (function initAuthUi() {
+      const tabLogin = $("tabLogin");
+      const tabRegister = $("tabRegister");
+      const authSubmitBtn = $("authSubmitBtn");
+      const authForm = $("authForm");
+      const authError = $("authError");
+      const demoPreviewBtn = $("demoPreviewBtn");
+      const logoutBtn = $("logoutBtn");
+      const envBadge = $("envBadge");
+      const desktopBadge = $("desktopBadge");
+
+      const desk = window.platoonDesktop;
+      if (desk && desk.isDesktop) {
+        if (envBadge) envBadge.textContent = "ELECTRON DESKTOP";
+        if (desktopBadge) desktopBadge.classList.remove("hidden");
+      }
+
+      let mode = "login";
+      const setMode = (nextMode) => {
+        mode = nextMode;
+        if (mode === "login") {
+          tabLogin.className = "py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white transition";
+          tabRegister.className = "py-2 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition";
+          authSubmitBtn.textContent = "Увійти";
+        } else {
+          tabRegister.className = "py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white transition";
+          tabLogin.className = "py-2 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition";
+          authSubmitBtn.textContent = "Зареєструватися";
+        }
+        authError.classList.add("hidden");
+      };
+
+      tabLogin.addEventListener("click", () => setMode("login"));
+      tabRegister.addEventListener("click", () => setMode("register"));
+
+      const enterDemoApp = (emailText) => {
+        $("authScreen").classList.add("hidden");
+        $("appShell").classList.remove("hidden");
+        $("userMeta").textContent = `${emailText || "operator@unit.ua"} · RBAC`;
+        $("kpiUav").textContent = "6";
+        $("kpiWeapons").textContent = "14";
+        $("kpiCrew").textContent = "12";
+        const sampleLogs = [
+          {
+            action: "Статус БпЛА",
+            target: { boardId: "VYRIY_15_PRO #090942" },
+            actor: { email: emailText || "operator@unit.ua" },
+            details: { status: "ok", notes: "АКБ - 2 шт." }
+          },
+          {
+            action: "WEAPON_CREATE",
+            target: { serial: "SN-44910" },
+            actor: { email: emailText || "operator@unit.ua" },
+            details: { model: "Mavic 3T", status: "ok" }
+          }
+        ];
+        window.renderActivityList($("activityFeed"), sampleLogs);
+        window.renderActivityList($("myActionsFeed"), sampleLogs.slice(0, 1));
+        showToast("Відкрито інтерфейс системи обліку");
+      };
+
+      authForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const email = $("authEmail").value.trim();
+        const pass = $("authPassword").value;
+        if (!email || pass.length < 4) {
+          authError.textContent = "Перевірте коректність Email та пароля.";
+          authError.classList.remove("hidden");
+          return;
+        }
+        enterDemoApp(email);
+      });
+
+      demoPreviewBtn.addEventListener("click", () => enterDemoApp("demo@unit.ua"));
+      logoutBtn.addEventListener("click", () => {
+        $("appShell").classList.add("hidden");
+        $("authScreen").classList.remove("hidden");
+      });
+    })();
+
+    // Керування банером автооновлення Electron
+    (function initDesktopUpdater() {
+      const desk = window.platoonDesktop;
+      const banner = $("updateBanner");
+      const titleEl = $("updateTitle");
+      const subEl = $("updateSub");
+      const progressWrap = $("updateProgressWrap");
+      const progressBar = $("updateProgressBar");
+      const actionBtn = $("updateActionBtn");
+      const dismissBtn = $("updateDismissBtn");
+      const checkBtn = $("checkUpdateBtn");
+
+      if (!banner || !titleEl || !subEl || !actionBtn || !dismissBtn) return;
+
+      let currentState = "idle";
+
+      const setProgress = (pct) => {
+        if (!progressWrap || !progressBar) return;
+        const safePct = Math.max(0, Math.min(100, Number(pct) || 0));
+        progressWrap.classList.remove("hidden");
+        progressBar.style.width = `${safePct}%`;
+      };
+
+      const hideProgress = () => {
+        if (!progressWrap || !progressBar) return;
+        progressWrap.classList.add("hidden");
+        progressBar.style.width = "0%";
+      };
+
+      dismissBtn.addEventListener("click", () => {
+        banner.classList.add("hidden");
+      });
+
+      if (checkBtn) {
+        checkBtn.addEventListener("click", async () => {
+          if (!desk || !desk.updater) {
+            showToast("Автооновлення доступне лише у зібраному Electron .exe", "error");
+            return;
+          }
+          try {
+            currentState = "checking";
+            titleEl.textContent = "Перевірка оновлень...";
+            subEl.textContent = "Звернення до сервера релізів...";
+            actionBtn.disabled = true;
+            actionBtn.textContent = "Перевірка...";
+            hideProgress();
+            banner.classList.remove("hidden");
+            await desk.updater.check();
+          } catch (_err) {
+            showToast("Не вдалося перевірити оновлення", "error");
+          }
+        });
+      }
+
+      if (!desk || !desk.updater) return;
+
+      actionBtn.addEventListener("click", async () => {
+        try {
+          if (currentState === "available") {
+            currentState = "downloading";
+            actionBtn.disabled = true;
+            actionBtn.textContent = "0%";
+            setProgress(0);
+            await desk.updater.download();
+          } else if (currentState === "downloaded") {
+            actionBtn.disabled = true;
+            actionBtn.textContent = "Перезапуск...";
+            desk.updater.install();
+          } else if (currentState === "error") {
+            currentState = "checking";
+            actionBtn.disabled = true;
+            actionBtn.textContent = "Перевірка...";
+            hideProgress();
+            await desk.updater.check();
+          }
+        } catch (_err) {
+          currentState = "error";
+          titleEl.textContent = "Помилка оновлення";
+          subEl.textContent = "Не вдалося виконати дію. Спробуйте ще раз.";
+          actionBtn.disabled = false;
+          actionBtn.textContent = "Повторити";
+        }
+      });
+
+      desk.updater.onStatus((payload) => {
+        if (!payload || !payload.state) return;
+        currentState = payload.state;
+
+        if (payload.state === "available") {
+          hideProgress();
+          titleEl.textContent = `Доступна версія v${payload.version || ""}`;
+          subEl.textContent = "Натисніть «Оновити», щоб завантажити інсталятор.";
+          actionBtn.disabled = false;
+          actionBtn.textContent = "Оновити";
+          banner.classList.remove("hidden");
+        } else if (payload.state === "downloading") {
+          const pct = Math.max(0, Math.min(100, Number(payload.percent) || 0));
+          setProgress(pct);
+          titleEl.textContent = "Завантаження оновлення...";
+          subEl.textContent = `Прогрес: ${pct}%`;
+          actionBtn.disabled = true;
+          actionBtn.textContent = `${pct}%`;
+          banner.classList.remove("hidden");
+        } else if (payload.state === "downloaded") {
+          setProgress(100);
+          titleEl.textContent = `Оновлення v${payload.version || ""} готове`;
+          subEl.textContent = "Натисніть «Встановити», щоб перезапустити програму.";
+          actionBtn.disabled = false;
+          actionBtn.textContent = "Встановити";
+          banner.classList.remove("hidden");
+        } else if (payload.state === "error") {
+          hideProgress();
+          titleEl.textContent = "Помилка оновлення";
+          subEl.textContent = payload.message || "Не вдалося перевірити оновлення.";
+          actionBtn.disabled = false;
+          actionBtn.textContent = "Повторити";
+          banner.classList.remove("hidden");
+        } else if (payload.state === "latest") {
+          hideProgress();
+          banner.classList.add("hidden");
+          showToast("Встановлено актуальну версію програми");
+        }
+      });
+    })();
+
+    /**
+     * Безпечно перетворює запис логу Firestore у читабельний текст
+     * для колонок ОБ'ЄКТ, ОПЕРАТОР та ДЕТАЛІ (усуває [object Object]).
+     */
+    function formatLogEntry(entry) {
+      if (!entry || typeof entry !== "object") {
+        return { target: "—", actor: "—", details: String(entry ?? "—") };
+      }
+
+      const escapeHtml = (str) =>
+        String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+
+      const pickText = (val) => {
+        if (val == null) return "";
+        if (typeof val === "string" || typeof val === "number" || typeof val === "boolean") {
+          return String(val);
+        }
+        if (typeof val === "object") {
+          return (
+            val.name ||
+            val.email ||
+            val.boardId ||
+            val.serial ||
+            val.label ||
+            val.message ||
+            ""
+          );
+        }
+        return "";
+      };
+
+      const target =
+        pickText(entry.target) ||
+        pickText(entry.boardId) ||
+        pickText(entry.serial) ||
+        pickText(entry.object) ||
+        "—";
+
+      const actor =
+        pickText(entry.actor) ||
+        pickText(entry.actorEmail) ||
+        pickText(entry.operator) ||
+        entry.actorUid ||
+        "—";
+
+      const rawDetails = entry.details ?? entry.meta ?? entry.payload ?? entry.changes ?? "";
+      let details = "—";
+
+      try {
+        if (typeof rawDetails === "string") {
+          details = rawDetails.trim() || "—";
+        } else if (rawDetails && typeof rawDetails === "object") {
+          const pairs = Object.entries(rawDetails)
+            .filter(([, v]) => v !== undefined && v !== null && v !== "")
+            .map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : String(v)}`);
+          details = pairs.length ? pairs.join(" · ") : JSON.stringify(rawDetails);
+        }
+      } catch (_err) {
+        details = "Не вдалося розпарсити деталі";
+      }
+
+      return {
+        target: escapeHtml(target),
+        actor: escapeHtml(actor),
+        details: escapeHtml(details)
+      };
     }
-    tickSnow();
+
+    function renderActivityList(container, logs) {
+      if (!container) return;
+      const list = Array.isArray(logs) ? logs : [];
+      if (!list.length) {
+        container.innerHTML = '<div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 text-xs text-slate-400">Дій ще немає.</div>';
+        return;
+      }
+
+      const escapeAction = (val) =>
+        String(val ?? "Дія")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+
+      container.innerHTML = list
+        .map((entry) => {
+          const { target, actor, details } = formatLogEntry(entry);
+          const action = escapeAction(entry && entry.action ? entry.action : "Дія");
+          const meta = [target !== "—" ? target : "", actor !== "—" ? actor : ""]
+            .filter(Boolean)
+            .join(" · ");
+          return `<div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 text-xs text-slate-200 flex flex-col gap-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold text-amber-200">${action}</span>
+              <span class="text-slate-400 truncate">${meta || "—"}</span>
+            </div>
+            <div class="text-slate-300 break-words">${details}</div>
+          </div>`;
+        })
+        .join("");
+    }
+
+    window.formatLogEntry = formatLogEntry;
+    window.renderActivityList = renderActivityList;
   </script>
 </body>
 </html>
