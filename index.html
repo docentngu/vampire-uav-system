@@ -827,6 +827,9 @@
     function canManagePersonnel() {
       return ["tech_admin", "battalion_commander", "deputy_commander", "moderator"].includes(state.profile.role);
     }
+    function canChangeRoles() {
+      return ["tech_admin", "battalion_commander", "deputy_commander", "moderator"].includes(state.profile.role);
+    }
     function canDeleteRecords() {
       return ["tech_admin", "battalion_commander", "deputy_commander"].includes(state.profile.role);
     }
@@ -1250,7 +1253,7 @@
     // Ролі користувачів
     $("personnelBody").onchange = async (e) => {
       const sel = e.target.closest("select[data-user-role]");
-      if (!sel || state.profile.role !== "tech_admin") return;
+      if (!sel || !canChangeRoles()) return;
       try {
         await setDoc(doc(db, "users", sel.dataset.userRole), { role: sel.value, updatedAt: serverTimestamp() }, { merge: true });
         toast("Роль оновлено", "ok");
@@ -1504,26 +1507,47 @@
     }
     function renderPersonnel() {
       const q = ($("personnelSearch").value || "").trim().toLowerCase();
-      const source = (state.usersList && state.usersList.length)
-        ? state.usersList.map((u) => ({
-            uid: u.uid || u.id,
-            name: u.fullName || u.name || u.email || u.id,
-            rank: u.callsign ? `Позивний: ${u.callsign}` : (u.email || "—"),
-            crew: u.unit || "—",
-            role: u.role || "crew_member"
-          }))
-        : state.personnel;
-      const list = source.filter((p) => {
+
+      // Об'єднуємо зареєстрованих користувачів (users) та записи з особового складу (personnel),
+      // щоб не губити 19 записів із колекції personnel, коли users містить менше акаунтів.
+      const usersRows = (state.usersList || []).map((u) => ({
+        uid: u.uid || u.id,
+        name: u.fullName || u.name || u.email || u.id,
+        rank: u.callsign ? `Позивний: ${u.callsign}` : (u.email || "—"),
+        crew: u.unit || "—",
+        role: u.role || "crew_member",
+        source: "account"
+      }));
+
+      const personnelRows = (state.personnel || []).map((p) => ({
+        uid: p.userUid || p.uid || null,
+        name: p.name || p.fullName || "—",
+        rank: p.rank || (p.callsign ? `Позивний: ${p.callsign}` : "—"),
+        crew: p.crew || p.unit || "—",
+        role: p.role || "crew_member",
+        source: "personnel"
+      }));
+
+      const seenNames = new Set(usersRows.map((r) => String(r.name).trim().toLowerCase()));
+      const merged = [
+        ...usersRows,
+        ...personnelRows.filter((p) => !seenNames.has(String(p.name).trim().toLowerCase()))
+      ];
+
+      const list = merged.filter((p) => {
         if (!q) return true;
         return [p.name, p.rank, p.crew, p.role].some((x) => String(x || "").toLowerCase().includes(q));
       });
 
       $("personnelBody").innerHTML = list.length ? list.map((p) => {
         const rm = ROLE_META[p.role] || ROLE_META.crew_member;
-        const canChangeRole = state.profile.role === "tech_admin" && p.uid;
+        const canChangeRole = canChangeRoles() && p.uid;
         return `
           <tr class="hover:bg-slate-900/45">
-            <td class="py-3 px-4 font-semibold text-white">${esc(p.name)}</td>
+            <td class="py-3 px-4 font-semibold text-white">
+              ${esc(p.name)}
+              ${p.source === "account" ? `<span class="ml-2 px-1.5 py-0.5 rounded text-[10px] bg-sky-500/15 text-sky-300 border border-sky-500/30">Акаунт</span>` : ""}
+            </td>
             <td class="py-3 px-4 text-xs text-slate-300">${esc(p.rank || "—")}</td>
             <td class="py-3 px-4 text-xs text-slate-300">${esc(p.crew || "—")}</td>
             <td class="py-3 px-4"><span class="px-2.5 py-0.5 rounded-full text-xs bg-slate-800 text-amber-200">${esc(rm.label)}</span></td>
