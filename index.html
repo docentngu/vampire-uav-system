@@ -185,7 +185,6 @@
       setTimeout(() => el.remove(), 4000);
     }
 
-    // Легкий снігопад без блокування кліків
     (function initSnow() {
       const canvas = $("snowCanvas");
       if (!canvas) return;
@@ -230,7 +229,6 @@
       requestAnimationFrame(tickSnow);
     })();
 
-    // Перемикання вкладок входу/реєстрації та демо-перегляд
     (function initAuthUi() {
       const tabLogin = $("tabLogin");
       const tabRegister = $("tabRegister");
@@ -311,7 +309,6 @@
       });
     })();
 
-    // Керування банером автооновлення Electron
     (function initDesktopUpdater() {
       const desk = window.platoonDesktop;
       const banner = $("updateBanner");
@@ -436,10 +433,6 @@
       });
     })();
 
-    /**
-     * Безпечно перетворює запис логу Firestore у читабельний текст
-     * для колонок ОБ'ЄКТ, ОПЕРАТОР та ДЕТАЛІ (усуває [object Object]).
-     */
     function formatLogEntry(entry) {
       if (!entry || typeof entry !== "object") {
         return { target: "—", actor: "—", details: String(entry ?? "—") };

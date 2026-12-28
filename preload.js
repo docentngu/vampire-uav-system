@@ -1,4 +1,3 @@
-// ... existing code ...
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("platoonDesktop", {
