@@ -1,0 +1,17 @@
+// ... existing code ...
+"publish": [
+{
+"provider": "github",
+"owner": "YOUR_GITHUB_USER",
+"repo": "YOUR_GITHUB_REPO"
+}
+]
+},
+"devDependencies": {
+"electron": "^33.0.0",
+"electron-builder": "^25.1.8"
+},
+"dependencies": {
+"electron-updater": "^6.3.9"
+}
+}
